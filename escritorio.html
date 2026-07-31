@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario Pro v8.18 - Centro de Reportes (PC Edition)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; transition: background-color: 0.3s; }
+        .glass-effect { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1); }
+        .btn-gradient { background-image: linear-gradient(to right, #6366f1, #8b5cf6, #a855f7); color: white; transition: all 0.3s ease; background-size: 200% auto; }
+        .btn-gradient:hover { background-position: right center; transform: translateY(-2px); box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4); }
+        
+        /* Pestañas Simétricas */
+        .tab-btn { background-color: transparent; border-bottom: 4px solid transparent; }
+        .tab-btn.active { background-color: #ffffff; border-bottom-color: #4f46e5; color: #4f46e5; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Modales */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal-content { transform: scale(0.95); transition: transform 0.2s; }
+        .modal-overlay.show .modal-content { transform: scale(1); }
+        #tabs-container-wrapper { position: sticky; top: 0; z-index: 50; background-color: rgba(243, 244, 246, 0.95); backdrop-filter: blur(8px); padding-top: 10px; }
+
+        /* Iconos Copiar */
+        .copy-icon-btn { transition: transform 0.2s ease, color 0.2s ease; cursor: pointer; color: #9ca3af; }
+        .copy-icon-btn:hover { transform: scale(1.2); color: #4f46e5; }
+
+        /* Print Engine Styles */
+        #print-view-container { display: none; color: #000; }
+        .print-page { width: 100%; height: auto; page-break-before: auto; page-break-after: auto; page-break-inside: auto; font-family: Arial, sans-serif; font-size: 10pt; line-height: 1.3; padding: 0; margin: 0; }
+        .print-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ccc; padding-bottom: 1em; margin-bottom: 0.5em; }
+        .print-header img { max-height: 50px; max-width: 150px; }
+        .print-header-titles { text-align: center; flex-grow: 1; }
+        .print-header-titles h1 { margin: 0; font-size: 1.3em; font-weight: bold; }
+        .print-header-titles h2, .print-header-titles p { margin: 0; font-size: 0.9em; font-weight: normal; color: #555; }
+        .print-header-date { font-size: 0.9em; text-align: right; white-space: nowrap; }
+        .print-signatures { display: flex; justify-content: space-around; margin-top: 60px; page-break-inside: avoid; }
+        .print-signature-box { text-align: center; width: 45%; }
+        .print-signature-line { border-bottom: 1px solid #000; margin-bottom: 0.5em; height: 2em; }
+        .print-table { width: 100%; border-collapse: collapse; margin-top: 15px; table-layout: fixed; font-size: 7pt; counter-reset: row-num; }
+        .print-table th, .print-table td { border: 1px solid #ccc; padding: 4px; text-align: left; white-space: normal; height: auto; min-height: 3.2em; overflow: visible; text-overflow: clip; line-height: 1.3; word-wrap: break-word; vertical-align: top; }
+        .print-table th { background-color: #f2f2f2; border-bottom: 2px solid #999; font-weight: bold; }
+        .print-table tbody tr { counter-increment: row-num; page-break-inside: avoid; }
+        .print-table td.col-num { width: 3em; text-align: right; padding-right: 0.5em; }
+        .print-table td.col-num::before { content: counter(row-num) "."; }
+        .print-table th.col-num { width: 3em; } .print-table th.col-clave { width: 55px; } .print-table th.col-desc { width: 120px; } .print-table th.col-marca { width: 60px; } .print-table th.col-modelo { width: 60px; } .print-table th.col-serie { width: 90px; } .print-table th.col-area { width: 90px; } .print-table th.col-usuario { width: 100px; } .print-table th.col-status { width: 70px; }
+        .print-main-text { text-align: justify; padding-bottom: 15px; margin-bottom: 15px; }
+        .print-footer-count { text-align: right; font-weight: bold; margin-top: 1em; }
+        .print-summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5em 1.5em; margin-top: 1.2em; page-break-inside: avoid;}
+        .print-summary-item { border-left: 3px solid #eee; padding-left: 1em; margin-bottom: 0.5em; }
+        .print-summary-item strong { display: block; font-size: 1.5em; color: #333; }
+        .print-summary-item span { font-size: 0.9em; color: #666; }
+        .print-section { margin-top: 1.5em; page-break-inside: auto; }
+        .print-section h2 { border-bottom: 1px solid #eee; padding-bottom: 0.25em; margin-bottom: 0.5em; font-size: 1.1em; page-break-after: avoid; }
+        .print-section h3 { margin-top: 1em; margin-bottom: 0.5em; font-size: 1.05em; color: #444; }
+        
+        @media print {
+            html, body { height: auto !important; min-height: 100% !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; background: white !important; }
+            body > * { display: none !important; }
+            #print-view-container { display: block !important; position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: auto !important; overflow: visible !important; z-index: 9999 !important; margin: 0 !important; padding: 0 !important; }
+            .print-page { display: none; }
+            .print-page.active { display: block !important; position: relative !important; width: 100% !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 40px !important; box-sizing: border-box !important; page-break-inside: auto !important; }
+            tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+        }
+    </style>
+</head>
+<body class="text-gray-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- OVERLAYS & MODALS -->
+    <div id="loading-overlay" class="modal-overlay" style="z-index: 2000;">
+        <div class="text-white text-xl font-bold text-center bg-gray-900 bg-opacity-80 p-6 rounded-2xl shadow-2xl">
+            <i class="fa-solid fa-spinner fa-spin fa-3x mb-4"></i>
+            <p id="loading-text" class="text-lg">Procesando...</p>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[1001] space-y-2"></div>
+
+    <div id="ask-adicionales-modal" class="modal-overlay" style="z-index: 1100;">
+        <div class="modal-content bg-white p-6 rounded-xl shadow-2xl w-full max-w-sm text-center border-t-4 border-indigo-500">
+            <h3 class="text-2xl font-black mb-2 text-indigo-900">Resguardo Individual</h3>
+            <p class="text-gray-600 mb-6 font-medium">¿Deseas agregar los bienes adicionales de este usuario al resguardo?</p>
+            <div class="flex flex-col gap-3">
+                <button id="btn-no-adicionales" class="py-3 rounded-xl text-gray-700 bg-gray-100 hover:bg-gray-200 font-bold transition-colors">No (Solo Inventario Original)</button>
+                <button id="btn-si-adicionales" class="py-3 rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 font-bold shadow-md transition-colors">Sí (Inventario + Adicionales)</button>
+            </div>
+            <button id="ask-cancel-btn" class="mt-4 text-sm font-bold text-gray-400 hover:text-gray-600 underline">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="preprint-edit-modal" class="modal-overlay" style="z-index: 1150;">
+        <div class="modal-content bg-white p-6 rounded-xl shadow-2xl w-full max-w-lg border-t-4 border-indigo-500 h-[90vh] flex flex-col">
+            <h3 id="preprint-title" class="text-2xl font-black mb-2 text-indigo-900 flex-shrink-0">Preparar Impresión</h3>
+            <p class="text-gray-500 mb-4 font-medium text-sm flex-shrink-0 border-b pb-3">Puedes editar los siguientes campos antes de generar el documento final.</p>
+            
+            <div class="flex-grow overflow-y-auto pr-2 space-y-4" id="preprint-fields-container">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">Fecha del Reporte:</label>
+                    <input type="text" id="preprint-date" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg outline-none focus:border-indigo-500 font-medium" placeholder="DD/MM/YYYY">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">Nombre Completo del Área:</label>
+                    <input type="text" id="preprint-area" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg outline-none focus:border-indigo-500 font-medium">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">Responsable del Área:</label>
+                    <input type="text" id="preprint-responsable" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg outline-none focus:border-indigo-500 font-medium">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">Cargo del Responsable:</label>
+                    <input type="text" id="preprint-cargo-responsable" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg outline-none focus:border-indigo-500 font-medium">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">Firma de Conformidad (USUARIO RESGUARDANTE):</label>
+                    <input type="text" id="preprint-usuario" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg outline-none focus:border-indigo-500 font-medium">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">Cargo del Usuario:</label>
+                    <input type="text" id="preprint-cargo-usuario" class="w-full p-2.5 bg-gray-50 border border-gray-300 rounded-lg outline-none focus:border-indigo-500 font-medium">
+                </div>
+                
+                <div class="pt-4 border-t border-gray-200">
+                    <p class="text-sm font-bold text-gray-700 mb-2">Líneas de Firma a Imprimir:</p>
+                    <div class="flex gap-4">
+                        <label class="flex items-center text-sm cursor-pointer font-medium text-gray-600">
+                            <input type="checkbox" id="preprint-show-entrega" checked class="mr-2 rounded w-4 h-4 text-indigo-600">
+                            Firma 1 (Entrega / Realiza)
+                        </label>
+                        <label class="flex items-center text-sm cursor-pointer font-medium text-gray-600">
+                            <input type="checkbox" id="preprint-show-recibe" checked class="mr-2 rounded w-4 h-4 text-indigo-600">
+                            Firma 2 (Recibe / Responsable)
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-3 mt-4 pt-4 border-t flex-shrink-0">
+                <button id="preprint-cancel-btn" class="px-5 py-2.5 rounded-xl text-gray-700 bg-gray-200 hover:bg-gray-300 font-bold transition-colors">Cancelar</button>
+                <button id="preprint-confirm-btn" class="px-5 py-2.5 rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 font-bold shadow-md transition-colors"><i class="fa-solid fa-print mr-2"></i>Confirmar y Generar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Conciliación de Inventario -->
+    <div id="reconciliation-modal" class="modal-overlay" style="z-index: 1200;">
+        <div class="modal-content bg-white p-0 w-full h-full md:h-[90vh] md:max-w-5xl md:rounded-xl flex flex-col shadow-2xl">
+            <header class="p-4 border-b border-gray-200 flex justify-between items-center bg-indigo-600 text-white md:rounded-t-xl">
+                <h3 class="text-xl font-bold"><i class="fa-solid fa-scale-balanced mr-2"></i>Conciliación de Inventario (Nuevo Archivo vs Sistema)</h3>
+                <button id="reconciliation-close-btn" class="text-white hover:text-gray-200"><i class="fa-solid fa-xmark text-2xl"></i></button>
+            </header>
+            
+            <main class="flex-grow overflow-y-auto p-6 bg-gray-50">
+                <div class="diff-stats-box flex gap-4 text-center text-white">
+                    <div class="flex-1 bg-green-500 shadow-md p-4 rounded-xl">
+                        <div class="text-3xl font-bold" id="diff-count-new">0</div>
+                        <div class="text-xs uppercase mt-1 tracking-widest">Altas (Nuevos)</div>
+                    </div>
+                    <div class="flex-1 bg-red-500 shadow-md p-4 rounded-xl">
+                        <div class="text-3xl font-bold" id="diff-count-del">0</div>
+                        <div class="text-xs uppercase mt-1 tracking-widest">Bajas (Faltantes)</div>
+                    </div>
+                    <div class="flex-1 bg-orange-500 shadow-md p-4 rounded-xl">
+                        <div class="text-3xl font-bold" id="diff-count-mod">0</div>
+                        <div class="text-xs uppercase mt-1 tracking-widest">Modificados</div>
+                    </div>
+                </div>
+                <div class="mt-4 bg-white p-4 rounded-xl border border-gray-200">
+                    <p class="text-sm font-bold text-gray-600 mb-2">Visualización de Diferencias Detectadas:</p>
+                    <div id="diff-content-container" class="space-y-4 max-h-[40vh] overflow-y-auto pr-2 text-sm text-gray-700"></div>
+                </div>
+            </main>
+            <footer class="p-4 border-t border-gray-200 bg-white md:rounded-b-xl flex flex-wrap justify-end gap-3">
+                <button id="reconciliation-cancel-btn" class="px-5 py-2.5 rounded-xl text-gray-700 bg-gray-200 hover:bg-gray-300 font-bold transition-colors w-full md:w-auto">Cerrar</button>
+                <button id="print-reconciliation-btn" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-md transition-colors w-full md:w-auto">
+                    <i class="fa-solid fa-print mr-2"></i>Imprimir Reporte PDF
+                </button>
+                <button id="apply-reconciliation-btn" class="px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold shadow-md transition-colors w-full md:w-auto">
+                    <i class="fa-solid fa-database mr-2"></i>Actualizar Base de Datos Actual
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- NÚCLEO DE IMPRESIÓN (OCULTO EN UI) -->
+    <div id="print-view-container" aria-hidden="true">
+        
+        <!-- 1. RESGUARDO INDIVIDUAL Y GLOBAL ADICIONALES -->
+        <div id="print-resguardo" class="print-page">
+            <header class="print-header">
+                <img src="logo.png" alt="Logo">
+                <div class="print-header-titles">
+                    <h1 id="print-resguardo-title">Resguardo Individual</h1>
+                    <p>Dirección de Almacén e Inventarios</p>
+                    <h2 id="print-resguardo-area" class="font-bold mt-1"></h2>
+                </div>
+                <div class="print-header-date" id="print-resguardo-date"></div>
+            </header>
+            
+            <p id="print-resguardo-text" class="print-main-text"></p>
+            
+            <table class="print-table" id="print-resguardo-table">
+                <thead>
+                    <tr>
+                        <th class="col-num">#</th>
+                        <th class="col-clave">Clave Única</th>
+                        <th class="col-desc">Descripción</th>
+                        <th class="col-marca">Marca</th>
+                        <th class="col-modelo">Modelo</th>
+                        <th class="col-serie">Serie</th>
+                        <th class="col-area">Área Orig/Proc</th>
+                        <th class="col-usuario">Usuario</th>
+                        <th class="col-status">Tipo de Bien</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            
+            <p id="print-resguardo-count" class="print-footer-count"></p>
+            <p id="print-resguardo-note" class="font-bold text-xs mt-2 italic"></p>
+            
+            <div class="print-signatures" id="print-resguardo-signatures">
+                <div class="print-signature-box" id="print-box-entrega">
+                    <div class="print-signature-line"></div>
+                    <span id="print-resguardo-entrega-name" class="font-bold"></span><br>
+                    <span id="print-resguardo-entrega-cargo"></span>
+                </div>
+                <div class="print-signature-box" id="print-box-recibe">
+                    <div class="print-signature-line"></div>
+                    <span id="print-resguardo-recibe-name" class="font-bold"></span><br>
+                    <span id="print-resguardo-recibe-cargo"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. REPORTES PENDIENTES -->
+        <div id="print-simple-pending" class="print-page">
+            <header class="print-header">
+                <img src="logo.png" alt="Logo">
+                <div class="print-header-titles">
+                    <h1 id="print-pending-title">Bienes Pendientes por Ubicar o Aclarar</h1>
+                    <p>Dirección de Almacén e Inventarios</p>
+                    <h2 id="print-pending-area" class="font-bold mt-1"></h2>
+                </div>
+                <div class="print-header-date" id="print-pending-date"></div>
+            </header>
+
+            <table class="print-table" id="print-pending-table">
+                <thead>
+                    <tr>
+                        <th class="col-num">#</th>
+                        <th class="col-clave">Clave Única</th>
+                        <th class="col-desc">Descripción</th>
+                        <th class="col-marca">Marca</th>
+                        <th class="col-modelo">Modelo</th>
+                        <th class="col-serie">Serie</th>
+                        <th class="col-area">Área Orig/Proc</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+
+            <p id="print-pending-count" class="print-footer-count"></p>
+
+            <div class="print-signatures" id="print-pending-signatures">
+                <div class="print-signature-box" id="print-pending-box-entrega">
+                    <div class="print-signature-line"></div>
+                    <span id="print-pending-entrega-name" class="font-bold"></span><br>
+                    <span id="print-pending-entrega-cargo"></span>
+                </div>
+                <div class="print-signature-box" id="print-pending-box-recibe">
+                    <div class="print-signature-line"></div>
+                    <span id="print-pending-recibe-name" class="font-bold"></span><br>
+                    <span id="print-pending-recibe-cargo"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. NOTAS ACTIVAS -->
+        <div id="print-active-notes" class="print-page">
+            <header class="print-header">
+                <img src="logo.png" alt="Logo">
+                <div class="print-header-titles">
+                    <h1>Reporte de Notas Activas y Observaciones</h1>
+                    <p>Dirección de Almacén e Inventarios</p>
+                </div>
+                <div class="print-header-date" id="print-notes-date"></div>
+            </header>
+            
+            <table class="print-table" id="print-notes-table">
+                <thead>
+                    <tr>
+                        <th class="col-clave" style="width:70px;">Clave</th>
+                        <th class="col-desc">Descripción / Serie</th>
+                        <th class="col-area">Usuario / Área</th>
+                        <th style="width: 250px;">Observación / Nota</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <p id="print-notes-count" class="print-footer-count"></p>
+        </div>
+
+        <!-- 4. REPORTE DE CONCILIACIÓN -->
+        <div id="print-reconciliation" class="print-page">
+            <header class="print-header">
+                <img src="logo.png" alt="Logo">
+                <div class="print-header-titles">
+                    <h1>Reporte de Conciliación de Inventario</h1>
+                    <p>Dirección de Almacén e Inventarios</p>
+                </div>
+                <div class="print-header-date" id="print-recon-date"></div>
+            </header>
+            <div class="print-summary-grid">
+                <div class="print-summary-item"><strong><span id="print-recon-altas"></span></strong><span>Altas Detectadas (Nuevos)</span></div>
+                <div class="print-summary-item"><strong><span id="print-recon-bajas"></span></strong><span>Bajas Detectadas (Faltantes)</span></div>
+                <div class="print-summary-item"><strong><span id="print-recon-mods"></span></strong><span>Bienes Modificados</span></div>
+            </div>
+            <div id="print-recon-content" class="print-section"></div>
+        </div>
+    </div>
+    
+    <!-- ENCABEZADO SIMÉTRICO A LA TABLETA -->
+    <header id="main-header" class="p-3 md:p-4 rounded-xl shadow-md glass-effect flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border mb-3 mt-4 mx-4 transition-all bg-white flex-shrink-0">
+        <div class="flex items-center w-full md:w-auto">
+            <img src="logo.png" alt="Logo" class="h-10 md:h-12 object-contain mr-3" onerror="this.style.display='none'">
+            <div class="flex-grow">
+                <h2 class="text-xl md:text-2xl font-extrabold text-indigo-900 leading-tight">Inventario Pro</h2>
+                <p class="text-xs text-gray-500 font-medium flex items-center gap-2">
+                    Centro de Reportes
+                    <span id="header-auditor-badge" class="hidden bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded text-[10px] font-bold shadow-inner border border-gray-300"><i class="fa-solid fa-user-shield mr-1"></i><span id="header-auditor-name"></span></span>
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0 flex-wrap justify-end">
+            <!-- BOTÓN DESHACER -->
+            <button id="undo-btn" class="hidden flex-1 md:flex-none py-2.5 px-4 rounded-xl bg-orange-100 text-orange-700 hover:bg-orange-200 font-bold text-sm border border-orange-200 whitespace-nowrap transition-colors shadow-sm">
+                <i class="fa-solid fa-rotate-left mr-2"></i>Deshacer Última Acción
+            </button>
+            <button id="refresh-data-btn" class="flex-1 md:flex-none py-2.5 px-4 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold text-sm border border-blue-200 whitespace-nowrap transition-colors shadow-sm"><i class="fa-solid fa-sync mr-2"></i>Sincronizar Datos</button>
+            <button onclick="window.location.href='tablet.html'" class="flex-1 md:flex-none py-3 px-6 rounded-xl btn-gradient font-black text-base shadow-lg transition-transform hover:-translate-y-1 whitespace-nowrap"><i class="fa-solid fa-tablet-screen-button mr-2"></i>Regresar a Tableta</button>
+        </div>
+    </header>
+
+    <!-- PESTAÑAS SIMÉTRICAS -->
+    <div id="tabs-container-wrapper" class="w-full px-4 flex-shrink-0">
+        <nav id="tabs-container" class="flex w-full bg-gray-200 rounded-t-xl overflow-hidden shadow-inner p-1">
+            <button data-tab="dashboard" class="tab-btn active flex-1 py-3 px-2 text-sm font-bold text-gray-500 hover:text-indigo-600 transition-colors border-b-4 border-transparent flex items-center justify-center gap-2 rounded-lg"><i class="fa-solid fa-chart-pie"></i><span class="hidden md:inline">Resumen</span></button>
+            <button data-tab="reports" class="tab-btn flex-1 py-3 px-2 text-sm font-bold text-gray-500 hover:text-indigo-600 transition-colors border-b-4 border-transparent flex items-center justify-center gap-2 rounded-lg"><i class="fa-solid fa-file-signature"></i><span class="hidden md:inline">Reportes y Actas</span></button>
+            <button data-tab="notes" class="tab-btn flex-1 py-3 px-2 text-sm font-bold text-gray-500 hover:text-indigo-600 transition-colors border-b-4 border-transparent flex items-center justify-center gap-2 rounded-lg"><i class="fa-solid fa-clipboard-check"></i><span class="hidden md:inline">Notas y Ajustes</span></button>
+            <button data-tab="consultas" class="tab-btn flex-1 py-3 px-2 text-sm font-bold text-gray-500 hover:text-indigo-600 transition-colors border-b-4 border-transparent flex items-center justify-center gap-2 rounded-lg"><i class="fa-solid fa-magnifying-glass"></i><span class="hidden md:inline">Consultas</span></button>
+            <button data-tab="settings" class="tab-btn flex-1 py-3 px-2 text-sm font-bold text-gray-500 hover:text-indigo-600 transition-colors border-b-4 border-transparent flex items-center justify-center gap-2 rounded-lg"><i class="fa-solid fa-server"></i><span class="hidden md:inline">Base de Datos</span></button>
+        </nav>
+    </div>
+
+    <main class="flex-grow overflow-y-auto p-4 bg-gray-100">
+        
+        <!-- 1. DASHBOARD TAB -->
+        <div id="dashboard-tab" class="tab-content active">
+            <div class="h-full max-w-6xl mx-auto">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="p-6 rounded-2xl shadow-md bg-white border-t-4 border-indigo-500 text-center">
+                        <h3 class="text-sm font-black text-gray-400 uppercase tracking-widest mb-1">Total Bienes</h3>
+                        <p id="total-items" class="text-4xl font-extrabold text-indigo-900">0</p>
+                    </div>
+                    <div class="p-6 rounded-2xl shadow-md bg-white border-t-4 border-green-500 text-center">
+                        <h3 class="text-sm font-black text-gray-400 uppercase tracking-widest mb-1">Ubicados</h3>
+                        <p id="located-items" class="text-4xl font-extrabold text-green-600">0</p>
+                    </div>
+                    <div class="p-6 rounded-2xl shadow-md bg-white border-t-4 border-red-500 text-center">
+                        <h3 class="text-sm font-black text-gray-400 uppercase tracking-widest mb-1">Pendientes</h3>
+                        <p id="pending-items" class="text-4xl font-extrabold text-red-500">0</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="p-6 rounded-2xl shadow-md bg-white">
+                        <h3 class="text-lg font-bold mb-4 text-gray-800 border-b pb-2"><i class="fa-solid fa-list-check text-indigo-500 mr-2"></i>Avance por Área</h3>
+                        <div id="area-progress-container" class="space-y-4 pr-2 max-h-64 overflow-y-auto"></div>
+                    </div>
+                    <div class="p-6 rounded-2xl shadow-md bg-white">
+                        <h3 class="text-lg font-bold mb-4 text-gray-800 border-b pb-2"><i class="fa-solid fa-plus-circle text-yellow-500 mr-2"></i>Bienes Adicionales</h3>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-medium text-gray-600">Total Encontrados:</span>
+                            <span id="additional-items-count" class="text-2xl font-black text-indigo-600">0</span>
+                        </div>
+                        <div id="general-stats" class="text-sm text-gray-600 mt-4 bg-gray-50 p-4 rounded-xl border border-gray-200 h-40 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. REPORTES TAB -->
+        <div id="reports-tab" class="tab-content">
+            <div class="h-full max-w-6xl mx-auto">
+                <div class="bg-white p-6 rounded-2xl shadow-md border-t-4 border-indigo-600">
+                    <h3 class="text-xl font-black mb-4 text-indigo-900 border-b pb-3"><i class="fa-solid fa-file-pdf mr-2"></i>Generación de Actas y Exportación</h3>
+                    
+                    <div class="flex flex-col sm:flex-row gap-4 mb-6 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                        <div class="flex-1">
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Filtrar por Área</label>
+                            <select id="report-area-filter" class="w-full rounded-lg border-2 border-gray-300 p-2 font-medium focus:border-indigo-500 outline-none"></select>
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Filtrar por Usuario</label>
+                            <select id="report-user-filter" class="w-full rounded-lg border-2 border-gray-300 p-2 font-medium focus:border-indigo-500 outline-none">
+                                <option value="all">Todos los usuarios</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <button data-report-type="individual_resguardo" class="report-btn py-4 px-4 rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 font-bold shadow-md transition-transform hover:-translate-y-1 text-left flex flex-col justify-center">
+                            <span class="text-sm opacity-80 font-normal"><i class="fa-solid fa-user-check mr-1"></i>Reporte PDF</span>
+                            <span class="text-lg">Resguardo Individual</span>
+                        </button>
+                        
+                        <button data-report-type="adicionales_global" class="report-btn py-4 px-4 rounded-xl text-white bg-purple-600 hover:bg-purple-700 font-bold shadow-md transition-transform hover:-translate-y-1 text-left flex flex-col justify-center">
+                            <span class="text-sm opacity-80 font-normal"><i class="fa-solid fa-plus-circle mr-1"></i>Reporte PDF</span>
+                            <span class="text-lg">Adicionales Global</span>
+                        </button>
+                        
+                        <button data-report-type="simple_pending" class="report-btn py-4 px-4 rounded-xl text-white bg-red-600 hover:bg-red-700 font-bold shadow-md transition-transform hover:-translate-y-1 text-left flex flex-col justify-center">
+                            <span class="text-sm opacity-80 font-normal"><i class="fa-solid fa-clock mr-1"></i>Reporte PDF</span>
+                            <span class="text-lg">Bienes Pendientes</span>
+                        </button>
+
+                        <button data-report-type="active_notes" class="report-btn py-4 px-4 rounded-xl text-white bg-yellow-500 hover:bg-yellow-600 font-bold shadow-md transition-transform hover:-translate-y-1 text-left flex flex-col justify-center text-yellow-900">
+                            <span class="text-sm opacity-80 font-normal"><i class="fa-solid fa-clipboard-list mr-1"></i>Reporte PDF</span>
+                            <span class="text-lg">Imprimir Notas Activas</span>
+                        </button>
+
+                        <button id="export-labels-xlsx-btn" class="md:col-span-2 py-4 px-4 rounded-xl text-white bg-orange-500 hover:bg-orange-600 font-bold shadow-md transition-transform hover:-translate-y-1 text-center border-b-4 border-orange-700">
+                            <i class="fa-solid fa-tags mr-2 text-2xl"></i><br>Generar Excel (XLSX) de Bienes por Re-etiquetar
+                        </button>
+
+                        <button id="export-xlsx-btn" class="md:col-span-2 py-4 px-4 rounded-xl text-white bg-emerald-600 hover:bg-emerald-700 font-bold shadow-md transition-transform hover:-translate-y-1 text-center border-b-4 border-emerald-800">
+                            <i class="fa-solid fa-file-excel mr-2 text-2xl"></i><br>Exportar Todo el Inventario a Excel (XLSX)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. GESTOR DE NOTAS TAB -->
+        <div id="notes-tab" class="tab-content">
+            <div class="h-full max-w-6xl mx-auto flex flex-col gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-md border-l-4 border-yellow-500 flex-grow">
+                    <div class="flex justify-between items-end mb-4 flex-wrap gap-4">
+                        <div>
+                            <h3 class="text-xl font-black text-yellow-800"><i class="fa-solid fa-clipboard-list mr-2"></i>Notas Activas y Regularizaciones</h3>
+                            <p class="text-sm text-gray-500 mt-1">Aquí se enlistan las notas manuales y los bienes encontrados fuera de su área original.</p>
+                        </div>
+                        <button id="resolve-selected-notes-btn" class="px-5 py-2.5 bg-green-500 hover:bg-green-600 text-white font-bold rounded-xl shadow-md transition-colors text-sm">
+                            <i class="fa-solid fa-check-double mr-2"></i>Resolver/Archivar Seleccionados
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto border border-gray-200 rounded-xl">
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-center w-12"><input type="checkbox" id="select-all-notes" class="rounded w-4 h-4 text-indigo-600 cursor-pointer"></th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase">Clave</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase">Descripción / Serie</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase">Observación / Nota</th>
+                                    <th class="px-4 py-3 text-center font-bold text-gray-600 uppercase w-24">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="active-notes-list" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-2xl shadow-md border-l-4 border-gray-400">
+                    <h3 class="text-xl font-black mb-2 text-gray-700"><i class="fa-solid fa-box-archive mr-2"></i>Historial de Notas Resueltas</h3>
+                    <div class="overflow-x-auto border border-gray-200 rounded-xl max-h-64 overflow-y-auto">
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                            <thead class="bg-gray-50 sticky top-0">
+                                <tr>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase">Clave</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase">Nota Original</th>
+                                    <th class="px-4 py-3 text-center font-bold text-gray-600 uppercase w-24">Restaurar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="archived-notes-list" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. CONSULTAS TAB (Read Only) -->
+        <div id="consultas-tab" class="tab-content">
+            <div class="h-full max-w-full mx-auto flex flex-col">
+                <div class="bg-white p-4 rounded-t-2xl shadow-md border-b border-gray-200">
+                    <div class="relative max-w-4xl mx-auto">
+                        <input type="text" id="consulta-search-input" placeholder="Buscar por clave, descripción, serie, marca..." class="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-indigo-100 focus:border-indigo-500 outline-none text-lg font-medium bg-gray-50">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-indigo-400 text-xl"></i>
+                    </div>
+                </div>
+                <div class="bg-white shadow-md rounded-b-2xl overflow-hidden flex flex-col h-full">
+                    <div class="overflow-x-auto flex-grow h-[450px]">
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                            <thead class="bg-gray-100 sticky top-0 shadow-sm">
+                                <tr>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase whitespace-nowrap">Clave</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase min-w-[200px]">Descripción</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase">Marca</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase">Modelo</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase">Serie</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase min-w-[150px]">Usuario Asignado</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase min-w-[150px]">Ubicación</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase">Edificio</th>
+                                    <th class="px-4 py-3 text-left font-bold text-gray-600 uppercase">Piso</th>
+                                    <th class="px-4 py-3 text-center font-bold text-gray-600 uppercase">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="consultas-table-body" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+                    <div class="flex justify-between items-center p-3 border-t border-gray-200 bg-gray-50">
+                        <button id="consultas-prev-btn" class="px-4 py-2 rounded-lg bg-white border border-gray-300 font-bold text-sm text-gray-600 shadow-sm hover:bg-gray-100 disabled:opacity-50 transition-colors">Anterior</button>
+                        <span id="consultas-page-info" class="text-sm font-bold text-gray-600">Página 1</span>
+                        <button id="consultas-next-btn" class="px-4 py-2 rounded-lg bg-white border border-gray-300 font-bold text-sm text-gray-600 shadow-sm hover:bg-gray-100 disabled:opacity-50 transition-colors">Siguiente</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. OPCIONES TAB -->
+        <div id="settings-tab" class="tab-content">
+            <div class="h-full max-w-6xl mx-auto space-y-6">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="p-6 rounded-xl shadow glass-effect bg-white">
+                        <h4 class="text-lg font-bold mb-4 border-b pb-2 text-indigo-900">
+                            Directorio de Responsables de Área
+                        </h4>
+                        <div id="directory-container" class="space-y-3 max-h-60 overflow-y-auto pr-2">
+                            <p class="text-gray-500">No se han cargado áreas.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6 rounded-xl shadow glass-effect bg-white">
+                        <h4 class="text-lg font-bold mb-4 border-b pb-2 text-indigo-900">
+                            Gestión de Listados Originales
+                        </h4>
+                        <div id="loaded-lists-container" class="space-y-3 max-h-60 overflow-y-auto pr-2">
+                            <p class="text-gray-500">No hay listados cargados.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 rounded-xl shadow glass-effect bg-white border-t-4 border-blue-500">
+                    <h4 class="text-lg font-bold mb-4 text-indigo-900 border-b pb-2"><i class="fa-solid fa-server mr-2"></i>Gestión de Sesión y Datos Base</h4>
+                    <p class="text-sm text-gray-500 mb-4">Utiliza estas herramientas para respaldar la información de este dispositivo o sincronizar una sesión externa proveniente de otro equipo.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <button id="export-session-btn" class="py-3 px-4 rounded-lg bg-blue-500 text-white hover:bg-blue-600 transition-colors font-bold shadow-sm"><i class="fa-solid fa-download mr-2"></i>Respaldar Sesión (.zip)</button>
+                        <button id="import-session-btn" class="py-3 px-4 rounded-lg bg-green-500 text-white hover:bg-green-600 transition-colors font-bold shadow-sm"><i class="fa-solid fa-upload mr-2"></i>Restaurar Sesión (.zip)</button>
+                        <input type="file" id="import-file-input" class="hidden" accept=".zip">
+                        <button id="merge-session-btn" class="py-3 px-4 rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition-colors font-bold shadow-sm"><i class="fa-solid fa-code-merge mr-2"></i>Fusionar Sesión (.zip)</button>
+                        <input type="file" id="merge-file-input" class="hidden" accept=".zip">
+                        <button id="clear-session-btn" class="md:col-span-3 py-3 px-4 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors font-bold shadow-md mt-2 border-4 border-red-300"><i class="fa-solid fa-trash-can mr-2"></i>Borrar Toda la Base de Datos</button>
+                    </div>
+                </div>
+
+                <div class="p-6 rounded-xl shadow glass-effect border-l-4 border-indigo-500 mb-6 bg-white">
+                    <h4 class="text-lg font-bold text-indigo-900 mb-2"><i class="fa-solid fa-wand-magic-sparkles mr-2"></i>Perfiles de Autollenado Mágico</h4>
+                    <p class="text-sm text-gray-500 mb-3 font-medium">Configurados desde la tableta. Aquí puedes consultarlos.</p>
+                    <div id="settings-magic-list" class="space-y-2 max-h-60 overflow-y-auto pr-2 bg-gray-50 p-4 rounded-xl border border-gray-200"></div>
+                </div>
+
+                <div class="p-6 rounded-xl shadow glass-effect border-l-4 border-orange-500 mt-4 bg-white">
+                    <h4 class="text-lg font-bold mb-2 text-orange-800">Auditoría y Conciliación</h4>
+                    <p class="text-sm text-gray-600 mb-4">Sube uno o varios listados Excel para compararlos con tu inventario actual y detectar altas, bajas o modificaciones de forma global.</p>
+                    
+                    <button id="compare-inventory-btn" class="w-full md:w-auto py-3 px-6 rounded-lg bg-orange-500 text-white hover:bg-orange-600 transition-colors font-bold shadow-sm">
+                        <i class="fa-solid fa-file-circle-exclamation mr-2"></i>Comparar con Nuevo(s) Listado(s) Excel
+                    </button>
+                    <input type="file" id="compare-file-input" class="hidden" accept=".xls,.xlsx,.csv" multiple>
+
+                    <button id="print-last-reconciliation-btn" class="hidden w-full md:w-auto ml-0 md:ml-4 mt-4 md:mt-0 py-3 px-6 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600 transition-colors font-bold shadow-sm">
+                        <i class="fa-solid fa-print mr-2"></i>Imprimir Último Reporte de Cambios
+                    </button>
+                </div>
+
+                <div class="p-6 rounded-xl shadow glass-effect bg-white text-center text-gray-500 text-sm mt-8 border-t border-gray-200">
+                    <p>Desarrollado por: <strong>Mario Benítez</strong> de <strong>Astronauta™</strong>.</p>
+                    <p>Con la colaboración de: <strong>Ing. Eduardo Vázquez</strong> y <strong>Directora Karla Nathalia Gayosso</strong>.</p>
+                    <p class="mt-2 text-xs">Todos los derechos reservados 2025, 2026. Prohibido su uso fuera de la Dirección de Almacén e Inventarios.</p>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        let state = {
+            inventory: [], additionalItems: [], resguardantes: [], 
+            areaNames: {}, areas: [], notes: {}, photos: {}, 
+            archivedNotes: {}, perfilesMagicos: [], currentUser: null,
+            lastReconciliation: null
+        };
+        
+        let pendingPrintType = '';
+        let stateHistory = []; // Stack for UNDO feature
+
+        let consultasCurrentPage = 1;
+        const consultasItemsPerPage = 50;
+        let consultasFiltered = [];
+
+        const elements = {
+            loadingOverlay: document.getElementById('loading-overlay'),
+            tabsContainer: document.getElementById('tabs-container'),
+            tabContents: document.querySelectorAll('.tab-content'),
+            toastContainer: document.getElementById('toast-container'),
+            refreshBtn: document.getElementById('refresh-data-btn'),
+            undoBtn: document.getElementById('undo-btn'),
+            
+            // Dashboard
+            totalItems: document.getElementById('total-items'),
+            locatedItems: document.getElementById('located-items'),
+            pendingItems: document.getElementById('pending-items'),
+            additionalCount: document.getElementById('additional-items-count'),
+            areaProgress: document.getElementById('area-progress-container'),
+            generalStats: document.getElementById('general-stats'),
+            
+            // Reports
+            reportAreaFilter: document.getElementById('report-area-filter'),
+            reportUserFilter: document.getElementById('report-user-filter'),
+            reportBtns: document.querySelectorAll('.report-btn'),
+            exportXlsxBtn: document.getElementById('export-xlsx-btn'),
+            exportLabelsBtn: document.getElementById('export-labels-xlsx-btn'),
+
+            // Notes
+            activeNotesList: document.getElementById('active-notes-list'),
+            archivedNotesList: document.getElementById('archived-notes-list'),
+            selectAllNotes: document.getElementById('select-all-notes'),
+            resolveSelectedNotesBtn: document.getElementById('resolve-selected-notes-btn'),
+
+            // Consultas
+            consultaSearch: document.getElementById('consulta-search-input'),
+            consultasTable: document.getElementById('consultas-table-body'),
+            consultasPrevBtn: document.getElementById('consultas-prev-btn'),
+            consultasNextBtn: document.getElementById('consultas-next-btn'),
+            consultasPageInfo: document.getElementById('consultas-page-info'),
+
+            // Settings
+            settings: {
+                directoryContainer: document.getElementById('directory-container'),
+                loadedListsContainer: document.getElementById('loaded-lists-container'),
+                exportBtn: document.getElementById('export-session-btn'),
+                importBtn: document.getElementById('import-session-btn'),
+                importInput: document.getElementById('import-file-input'),
+                mergeBtn: document.getElementById('merge-session-btn'),
+                mergeInput: document.getElementById('merge-file-input'),
+                clearBtn: document.getElementById('clear-session-btn'),
+                compareBtn: document.getElementById('compare-inventory-btn'),
+                compareInput: document.getElementById('compare-file-input'),
+                printLastReconBtn: document.getElementById('print-last-reconciliation-btn')
+            },
+
+            // Modals
+            askAdicionalesModal: {
+                modal: document.getElementById('ask-adicionales-modal'),
+                btnNo: document.getElementById('btn-no-adicionales'),
+                btnSi: document.getElementById('btn-si-adicionales'),
+                btnCancel: document.getElementById('ask-cancel-btn')
+            },
+            preprintModal: {
+                modal: document.getElementById('preprint-edit-modal'),
+                title: document.getElementById('preprint-title'),
+                dateInput: document.getElementById('preprint-date'),
+                areaInput: document.getElementById('preprint-area'),
+                responsableInput: document.getElementById('preprint-responsable'),
+                cargoRespInput: document.getElementById('preprint-cargo-responsable'),
+                usuarioInput: document.getElementById('preprint-usuario'),
+                cargoUsuInput: document.getElementById('preprint-cargo-usuario'),
+                showEntrega: document.getElementById('preprint-show-entrega'),
+                showRecibe: document.getElementById('preprint-show-recibe'),
+                confirmBtn: document.getElementById('preprint-confirm-btn'),
+                cancelBtn: document.getElementById('preprint-cancel-btn')
+            },
+            reconciliationModal: document.getElementById('reconciliation-modal')
+        };
+
+        const photoDB = {
+            db: null,
+            init: function() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open('InventarioProPhotosDB', 3); 
+                    request.onupgradeneeded = (event) => {
+                        const db = event.target.result;
+                        if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos');
+                        if (!db.objectStoreNames.contains('layoutImages')) db.createObjectStore('layoutImages');
+                        if (!db.objectStoreNames.contains('appData')) db.createObjectStore('appData');
+                    };
+                    request.onsuccess = (event) => { this.db = event.target.result; resolve(); };
+                    request.onerror = (event) => { reject(event.target.errorCode); };
+                });
+            },
+            getItem: function(storeName, key) {
+                return new Promise((resolve, reject) => {
+                    if (!this.db) return reject('DB not initialized');
+                    const transaction = this.db.transaction([storeName], 'readonly');
+                    const store = transaction.objectStore(storeName);
+                    const request = store.get(key);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = (event) => reject(event.target.error);
+                });
+            },
+            setItem: function(storeName, key, value) {
+                return new Promise((resolve, reject) => {
+                    if (!this.db) return reject('DB not initialized');
+                    const transaction = this.db.transaction([storeName], 'readwrite');
+                    const store = transaction.objectStore(storeName);
+                    const request = store.put(value, key);
+                    request.onsuccess = () => resolve();
+                    request.onerror = (event) => reject(event.target.error);
+                });
+            }
+        };
+
+        // --- UTILIDADES ---
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => { clearTimeout(timeout); func(...args); };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // --- UNDO ENGINE ---
+        function saveSnapshot() {
+            const snap = JSON.stringify({
+                notes: state.notes,
+                archivedNotes: state.archivedNotes,
+                inventory: state.inventory,
+                additionalItems: state.additionalItems,
+                areas: state.areas,
+                areaNames: state.areaNames,
+                lastReconciliation: state.lastReconciliation
+            });
+            stateHistory.push(snap);
+            if(stateHistory.length > 10) stateHistory.shift();
+            elements.undoBtn.classList.remove('hidden');
+        }
+
+        elements.undoBtn.onclick = async () => {
+            if(stateHistory.length === 0) return;
+            const snap = JSON.parse(stateHistory.pop());
+            
+            await safeSaveState(s => {
+                s.notes = snap.notes;
+                s.archivedNotes = snap.archivedNotes;
+                s.inventory = snap.inventory;
+                s.additionalItems = snap.additionalItems;
+                s.areas = snap.areas;
+                s.areaNames = snap.areaNames;
+                s.lastReconciliation = snap.lastReconciliation;
+            });
+            
+            renderAll();
+            
+            if(stateHistory.length === 0) elements.undoBtn.classList.add('hidden');
+            showToast('Última acción revertida exitosamente.', 'info');
+        };
+
+        async function safeSaveState(modifierFunction) {
+            try {
+                let currentState = await photoDB.getItem('appData', 'mainState');
+                if (!currentState) currentState = state;
+                modifierFunction(currentState);
+                await photoDB.setItem('appData', 'mainState', currentState);
+                state = currentState; 
+            } catch(e) { console.error("Error saving safely", e); }
+        }
+
+        async function refreshData() {
+            elements.loadingOverlay.classList.add('show');
+            try {
+                const loaded = await photoDB.getItem('appData', 'mainState');
+                if(loaded) {
+                    state = { ...state, ...loaded };
+                    if(!state.archivedNotes) state.archivedNotes = {};
+                    if(state.currentUser && state.currentUser.name) {
+                        document.getElementById('header-auditor-name').textContent = state.currentUser.name;
+                        document.getElementById('header-auditor-badge').classList.remove('hidden');
+                    }
+                    populateFilters();
+                    renderAll();
+                    showToast('Datos sincronizados con éxito', 'success');
+                } else {
+                    showToast('No hay base de datos compartida. Inicia desde la tableta.', 'warning');
+                }
+            } catch(e) { showToast('Error al cargar datos', 'error'); }
+            elements.loadingOverlay.classList.remove('show');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const bgColor = type === 'error' ? 'bg-red-500' : (type === 'warning' ? 'bg-yellow-500' : 'bg-green-500');
+            toast.className = `p-4 rounded-xl text-white shadow-xl font-bold transition-all duration-300 transform translate-y-2 opacity-0 ${bgColor}`;
+            toast.textContent = message;
+            elements.toastContainer.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                toast.addEventListener('transitionend', () => toast.remove());
+            }, 3000);
+        }
+
+        window.copyText = (text) => {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copiado: ' + text, 'success');
+            }).catch(() => showToast('Error al copiar', 'error'));
+        };
+
+        function escapeHTML(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        function changeTab(tabName) {
+            elements.tabContents.forEach(tab => tab.classList.remove('active'));
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+                btn.classList.toggle('border-transparent', btn.dataset.tab !== tabName);
+                if(btn.dataset.tab === tabName) btn.classList.add('border-indigo-600');
+            });
+
+            if (tabName === 'dashboard') renderDashboard();
+            if (tabName === 'reports') populateFilters();
+            if (tabName === 'notes') renderNotesManager();
+            if (tabName === 'consultas') { elements.consultaSearch.value=''; filterConsultas(); elements.consultaSearch.focus(); }
+            if (tabName === 'settings') { renderSettings(); }
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderNotesManager();
+            filterConsultas();
+            renderSettings();
+        }
+
+        // --- 1. DASHBOARD ---
+        function renderDashboard() {
+            const totalItems = state.inventory.length;
+            const locatedItems = state.inventory.filter(item => item.UBICADO === 'SI').length;
+            
+            elements.totalItems.textContent = totalItems;
+            elements.locatedItems.textContent = locatedItems;
+            elements.pendingItems.textContent = totalItems - locatedItems;
+            elements.additionalCount.textContent = state.additionalItems.length;
+
+            const areas = [...new Set(state.inventory.map(i => i.areaOriginal))].sort();
+            elements.areaProgress.innerHTML = areas.map(area => {
+                const areaItems = state.inventory.filter(i => i.areaOriginal === area);
+                const total = areaItems.length;
+                if(total===0) return '';
+                const located = areaItems.filter(i => i.UBICADO === 'SI').length;
+                const percent = Math.round((located / total) * 100);
+                const barColor = percent === 100 ? 'bg-green-500' : 'bg-indigo-500';
+                const areaName = state.areaNames[area] || `Área ${area}`;
+                return `
+                    <div class="mb-3">
+                        <div class="flex justify-between mb-1 text-sm font-bold text-gray-700">
+                            <span>${areaName}</span><span>${percent}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="${barColor} h-2 rounded-full" style="width: ${percent}%"></div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            const assignedUsersCount = new Set(state.inventory.filter(i=>i.UBICADO==='SI').map(i=>i['NOMBRE DE USUARIO'])).size;
+            
+            elements.generalStats.innerHTML = `
+                <ul class="space-y-2">
+                    <li><i class="fa-solid fa-users text-indigo-400 mr-2"></i> Usuarios con bienes: <strong>${assignedUsersCount}</strong></li>
+                    <li><i class="fa-solid fa-clipboard-list text-yellow-500 mr-2"></i> Notas manuales activas: <strong>${Object.keys(state.notes).length}</strong></li>
+                    <li><i class="fa-solid fa-box-archive text-gray-400 mr-2"></i> Notas resueltas: <strong>${Object.keys(state.archivedNotes||{}).length}</strong></li>
+                </ul>
+            `;
+        }
+
+        // --- 2. GESTOR DE NOTAS ---
+        window.archiveNote = async (clave, isMismatched = false, textToSave = null) => {
+            saveSnapshot();
+            await safeSaveState(s => {
+                if(!s.archivedNotes) s.archivedNotes = {};
+                if(isMismatched) {
+                    s.archivedNotes[clave] = textToSave || "Bien regularizado administrativamente.";
+                } else {
+                    s.archivedNotes[clave] = s.notes[clave];
+                    delete s.notes[clave];
+                }
+            });
+            document.getElementById('select-all-notes').checked = false;
+            renderNotesManager();
+            showToast('Nota/Bien archivado.', 'success');
+        };
+
+        window.unarchiveNote = async (clave) => {
+            saveSnapshot();
+            await safeSaveState(s => {
+                const text = s.archivedNotes[clave];
+                if(text && !text.includes("BIEN FUERA DE ÁREA")) {
+                    s.notes[clave] = text;
+                }
+                delete s.archivedNotes[clave];
+            });
+            renderNotesManager();
+            showToast('Devuelto a notas activas.', 'info');
+        };
+
+        elements.resolveSelectedNotesBtn.onclick = async () => {
+            const checkedBoxes = document.querySelectorAll('.note-checkbox:checked');
+            if(checkedBoxes.length === 0) return showToast('Selecciona al menos una nota.', 'warning');
+            
+            saveSnapshot();
+            await safeSaveState(s => {
+                if(!s.archivedNotes) s.archivedNotes = {};
+                checkedBoxes.forEach(cb => {
+                    const clave = cb.dataset.clave;
+                    const isMis = cb.dataset.mismatched === 'true';
+                    const text = cb.dataset.text;
+                    
+                    if(isMis) {
+                        s.archivedNotes[clave] = text;
+                    } else {
+                        s.archivedNotes[clave] = s.notes[clave];
+                        delete s.notes[clave];
+                    }
+                });
+            });
+            elements.selectAllNotes.checked = false;
+            renderNotesManager();
+            showToast(`${checkedBoxes.length} notas resueltas masivamente.`, 'success');
+        };
+
+        elements.selectAllNotes.addEventListener('change', (e) => {
+            document.querySelectorAll('.note-checkbox').forEach(cb => cb.checked = e.target.checked);
+        });
+
+        function getActiveNotesData() {
+            let activeNotesData = [];
+            Object.keys(state.notes).forEach(clave => {
+                const item = state.inventory.find(i => i['CLAVE UNICA'] === clave) || state.additionalItems.find(i => i.claveAsignada === clave || i.clave === clave);
+                if(item) {
+                    activeNotesData.push({
+                        clave: clave, desc: item.DESCRIPCION || item.descripcion || 'Desconocido', serie: item.SERIE || item.serie || 'N/A',
+                        userArea: `${item['NOMBRE DE USUARIO'] || item.usuario || 'N/A'}`, text: state.notes[clave], isMismatched: false
+                    });
+                }
+            });
+
+            state.inventory.forEach(item => {
+                if(item.UBICADO === 'SI' && item.areaIncorrecta && (!state.archivedNotes || !state.archivedNotes[item['CLAVE UNICA']])) {
+                    const owner = state.resguardantes.find(u => u.name === item['NOMBRE DE USUARIO']);
+                    activeNotesData.push({
+                        clave: item['CLAVE UNICA'], desc: item.DESCRIPCION || 'Desconocido', serie: item.SERIE || 'N/A',
+                        userArea: `${item['NOMBRE DE USUARIO']} (Área ${owner ? owner.area : '?'})`,
+                        text: `⚠️ BIEN FUERA DE ÁREA. Pertenece al Área ${item.areaOriginal || 'N/A'}. Se requiere regularizar.`,
+                        isMismatched: true
+                    });
+                }
+            });
+            return activeNotesData;
+        }
+
+        function renderNotesManager() {
+            const activeNotesData = getActiveNotesData();
+
+            elements.activeNotesList.innerHTML = activeNotesData.length ? activeNotesData.map(data => {
+                const btnHtml = data.isMismatched ? 
+                    `<button onclick="archiveNote('${data.clave}', true, '${data.text}')" class="px-3 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg font-bold text-[11px] shadow-sm whitespace-nowrap"><i class="fa-solid fa-box-archive mr-1"></i>Regularizar y Archivar</button>` : 
+                    `<button onclick="archiveNote('${data.clave}')" class="px-3 py-1.5 bg-green-100 text-green-700 hover:bg-green-200 rounded-lg font-bold text-xs shadow-sm"><i class="fa-solid fa-check mr-1"></i>Resolver</button>`;
+                
+                const bgClass = data.isMismatched ? 'bg-red-50' : 'hover:bg-yellow-50';
+                const rawClave = escapeHTML(data.clave);
+                const rawSerie = escapeHTML(data.serie);
+                const rawUserArea = escapeHTML(data.userArea);
+
+                return `
+                    <tr class="${bgClass} transition-colors border-b border-gray-100">
+                        <td class="px-4 py-3 text-center"><input type="checkbox" class="note-checkbox rounded w-4 h-4 text-indigo-600 cursor-pointer" data-clave="${rawClave}" data-mismatched="${data.isMismatched}" data-text="${escapeHTML(data.text)}"></td>
+                        <td class="px-4 py-3 font-mono font-bold text-indigo-600">${data.clave} <i class="fa-solid fa-copy ml-1 cursor-pointer text-gray-400 hover:text-indigo-600 copy-icon-btn" onclick="copyText('${rawClave}')" title="Copiar"></i></td>
+                        <td class="px-4 py-3">
+                            <p class="font-bold text-gray-800">${data.desc}</p>
+                            <p class="text-xs text-gray-500 mt-1">Ser: ${data.serie} <i class="fa-solid fa-copy ml-1 cursor-pointer text-gray-400 hover:text-indigo-600 copy-icon-btn" onclick="copyText('${rawSerie}')" title="Copiar"></i></p>
+                        </td>
+                        <td class="px-4 py-3 text-gray-700 italic">
+                            <p class="text-xs font-bold text-gray-500 mb-1 uppercase">${data.userArea} <i class="fa-solid fa-copy ml-1 cursor-pointer text-gray-400 hover:text-indigo-600 copy-icon-btn" onclick="copyText('${rawUserArea}')" title="Copiar"></i></p>
+                            ${data.text}
+                        </td>
+                        <td class="px-4 py-3 text-center">${btnHtml}</td>
+                    </tr>`;
+            }).join('') : '<tr><td colspan="5" class="text-center py-6 text-gray-400 italic font-medium">No hay notas activas ni bienes fuera de área.</td></tr>';
+
+            const archKeys = Object.keys(state.archivedNotes || {});
+            elements.archivedNotesList.innerHTML = archKeys.length ? archKeys.map(clave => {
+                return `
+                    <tr class="hover:bg-gray-100 border-b border-gray-100">
+                        <td class="px-4 py-3 font-mono text-gray-500">${clave}</td>
+                        <td class="px-4 py-3 text-gray-500 line-through">${state.archivedNotes[clave]}</td>
+                        <td class="px-4 py-3 text-center"><button onclick="unarchiveNote('${clave}')" class="px-3 py-1.5 bg-gray-200 text-gray-600 hover:bg-gray-300 rounded-lg font-bold text-xs"><i class="fa-solid fa-rotate-left"></i></button></td>
+                    </tr>`;
+            }).join('') : '<tr><td colspan="3" class="text-center py-4 text-gray-400 italic font-medium">No hay historial.</td></tr>';
+        }
+
+        // --- 3. CONSULTAS UNIFICADAS ---
+        function filterConsultas() {
+            const term = elements.consultaSearch.value.trim().toLowerCase();
+            const getLoc = (uName, locEspec) => {
+                const u = state.resguardantes.find(r => r.name === uName);
+                if(!u || !u.locationDetails || !u.locationDetails[locEspec]) return { edificio: 'N/A', piso: 'N/A' };
+                return u.locationDetails[locEspec];
+            };
+            
+            const combInv = state.inventory.map(i => ({...i, _type: 'Institucional', _clave: i['CLAVE UNICA'], _desc: i.DESCRIPCION, _marca: i.MARCA, _modelo: i.MODELO, _serie: i.SERIE, _user: i['NOMBRE DE USUARIO'], _loc: i.ubicacionEspecifica, _status: i.UBICADO==='SI'?'Ubicado':'Pendiente'}));
+            const combAdic = state.additionalItems.map(i => ({...i, _type: 'Adicional', _clave: i.claveAsignada || i.clave || 'S/C', _desc: i.descripcion, _marca: i.marca, _modelo: i.modelo, _serie: i.serie, _user: i.usuario, _loc: i.ubicacionEspecifica, _status: 'Adicional'}));
+            
+            let all = [...combInv, ...combAdic];
+            if(term) {
+                all = all.filter(i => 
+                    String(i._clave||'').toLowerCase().includes(term) || 
+                    String(i._desc||'').toLowerCase().includes(term) || 
+                    String(i._marca||'').toLowerCase().includes(term) || 
+                    String(i._modelo||'').toLowerCase().includes(term) || 
+                    String(i._serie||'').toLowerCase().includes(term) || 
+                    String(i._user||'').toLowerCase().includes(term)
+                );
+            }
+            consultasFiltered = all;
+            consultasCurrentPage = 1;
+            renderConsultasTable();
+        }
+
+        function renderConsultasTable() {
+            const tbody = elements.consultasTable;
+            const start = (consultasCurrentPage - 1) * consultasItemsPerPage;
+            const end = start + consultasItemsPerPage;
+            const itemsToRender = consultasFiltered.slice(start, end);
+
+            const getLoc = (uName, locEspec) => {
+                const u = state.resguardantes.find(r => r.name === uName);
+                if(!u || !u.locationDetails || !u.locationDetails[locEspec]) return { edificio: 'N/A', piso: 'N/A' };
+                return u.locationDetails[locEspec];
+            };
+
+            tbody.innerHTML = itemsToRender.length ? itemsToRender.map(i => {
+                const isAdic = i._type === 'Adicional';
+                const bgType = isAdic ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800';
+                const bgStatus = i._status === 'Ubicado' ? 'bg-green-100 text-green-700' : (i._status==='Pendiente' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700');
+                const locInfo = getLoc(i._user, i._loc);
+                
+                return `
+                    <tr class="hover:bg-gray-50 border-b border-gray-100">
+                        <td class="px-4 py-3 font-mono font-bold text-indigo-700">${i._clave || 'N/A'} <i class="fa-solid fa-copy ml-1 cursor-pointer text-gray-400 hover:text-indigo-600 copy-icon-btn" onclick="copyText('${escapeHTML(i._clave)}')"></i></td>
+                        <td class="px-4 py-3 font-medium text-gray-800">${i._desc || 'N/A'}</td>
+                        <td class="px-4 py-3 text-gray-500">${i._marca || 'N/A'}</td>
+                        <td class="px-4 py-3 text-gray-500">${i._modelo || 'N/A'}</td>
+                        <td class="px-4 py-3 text-gray-500">${i._serie || 'N/A'} <i class="fa-solid fa-copy ml-1 cursor-pointer text-gray-400 hover:text-indigo-600 copy-icon-btn" onclick="copyText('${escapeHTML(i._serie)}')"></i></td>
+                        <td class="px-4 py-3 font-bold text-gray-700">${i._user || 'N/A'}</td>
+                        <td class="px-4 py-3 text-gray-500">${i._loc || 'N/A'}</td>
+                        <td class="px-4 py-3 text-gray-500 text-xs font-bold">${locInfo.edificio || 'N/A'}</td>
+                        <td class="px-4 py-3 text-gray-500 text-xs font-bold">${locInfo.piso || 'N/A'}</td>
+                        <td class="px-4 py-3 text-center">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider block mb-1 ${bgType}">${i._type}</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider block ${bgStatus}">${i._status}</span>
+                        </td>
+                    </tr>`;
+            }).join('') : '<tr><td colspan="10" class="text-center py-10 text-gray-400 font-bold text-lg"><i class="fa-solid fa-magnifying-glass mb-2 block text-2xl"></i>No se encontraron resultados</td></tr>';
+
+            const totalPages = Math.ceil(consultasFiltered.length / consultasItemsPerPage) || 1;
+            elements.consultasPageInfo.textContent = `Página ${consultasCurrentPage} de ${totalPages}`;
+            elements.consultasPrevBtn.disabled = consultasCurrentPage === 1;
+            elements.consultasNextBtn.disabled = consultasCurrentPage === totalPages;
+        }
+
+        // Aplica Debounce al buscador (300ms de retraso para evitar cuelgues)
+        elements.consultaSearch.addEventListener('input', debounce(filterConsultas, 300));
+        elements.consultasPrevBtn.onclick = () => { if(consultasCurrentPage > 1) { consultasCurrentPage--; renderConsultasTable(); } };
+        elements.consultasNextBtn.onclick = () => { if(consultasCurrentPage < Math.ceil(consultasFiltered.length/consultasItemsPerPage)) { consultasCurrentPage++; renderConsultasTable(); } };
+
+        // --- 4. EXPORTACIÓN A EXCEL Y REPORTES ---
+        function populateFilters() {
+            const areas = [...new Set([...state.inventory.map(i=>i.areaOriginal), ...state.resguardantes.map(u=>u.area)])].filter(Boolean).sort();
+            elements.reportAreaFilter.innerHTML = '<option value="all">Todas las áreas</option>' + areas.map(a => `<option value="${a}">${state.areaNames[a] || 'Área '+a}</option>`).join('');
+            
+            const updateUsers = () => {
+                const sel = elements.reportAreaFilter.value;
+                let users = state.resguardantes;
+                if(sel !== 'all') users = users.filter(u => u.area === sel);
+                elements.reportUserFilter.innerHTML = '<option value="all">Todos los usuarios</option>' + users.sort((a,b)=>a.name.localeCompare(b.name)).map(u => `<option value="${u.name}">${u.name}</option>`).join('');
+            };
+            elements.reportAreaFilter.onchange = updateUsers;
+            updateUsers();
+        }
+
+        elements.exportLabelsBtn.onclick = () => {
+            const invLabels = state.inventory.filter(i => i['IMPRIMIR ETIQUETA'] === 'SI' || i.RE_ETIQUETADO === 'SI');
+            if(invLabels.length === 0) return showToast('No hay etiquetas pendientes.', 'warning');
+            
+            elements.loadingOverlay.classList.add('show');
+            document.getElementById('loading-text').textContent = "Generando Excel de Etiquetas...";
+
+            setTimeout(() => {
+                try {
+                    const data = invLabels.map(i => {
+                        const user = state.resguardantes.find(u => u.name === i['NOMBRE DE USUARIO']);
+                        const loc = user && user.locationDetails && user.locationDetails[i.ubicacionEspecifica] ? user.locationDetails[i.ubicacionEspecifica] : {edificio: 'N/A', piso: 'N/A'};
+                        
+                        return {
+                            'Clave Única': String(i['CLAVE UNICA']), 
+                            'Descripción': i.DESCRIPCION || 'N/A',
+                            'Marca': i.MARCA || 'N/A',
+                            'Modelo': i.MODELO || 'N/A',
+                            'Serie': i.SERIE || 'N/A',
+                            'Usuario': i['NOMBRE DE USUARIO'] || 'N/A',
+                            'Ubicación Física': i.ubicacionEspecifica || 'N/A',
+                            'Edificio': loc.edificio || 'N/A',
+                            'Piso': loc.piso || 'N/A',
+                            'Área Original': i.areaOriginal || 'N/A'
+                        };
+                    });
+                    
+                    const wb = XLSX.utils.book_new();
+                    const ws = XLSX.utils.json_to_sheet(data);
+                    XLSX.utils.book_append_sheet(wb, ws, "Etiquetas");
+                    XLSX.writeFile(wb, `Etiquetas_Pendientes_${new Date().toISOString().slice(0,10)}.xlsx`);
+                    showToast('Excel de Etiquetas generado', 'success');
+                } catch(e) {
+                    showToast('Error al exportar', 'error');
+                } finally {
+                    elements.loadingOverlay.classList.remove('show');
+                }
+            }, 150);
+        };
+
+        elements.exportXlsxBtn.onclick = () => {
+            if(state.inventory.length === 0 && state.additionalItems.length === 0) return showToast('No hay datos.', 'warning');
+            elements.loadingOverlay.classList.add('show');
+            document.getElementById('loading-text').textContent = "Generando Excel...";
+
+            setTimeout(() => {
+                try {
+                    const getLoc = (i) => {
+                        const uName = i['NOMBRE DE USUARIO'] || i.usuario;
+                        const u = state.resguardantes.find(r => r.name === uName);
+                        if(!u || !u.locationDetails || !u.locationDetails[i.ubicacionEspecifica]) return { edificio: 'N/A', piso: 'N/A' };
+                        return u.locationDetails[i.ubicacionEspecifica];
+                    };
+                    
+                    const mapRow = (i) => {
+                        const loc = getLoc(i);
+                        const isAdic = i._type === 'adic';
+                        const c = isAdic ? (i.claveAsignada || i.clave || 'S/C') : (i['CLAVE UNICA'] || 'S/C');
+                        
+                        let tipo = isAdic ? (i.posesion || 'Cámara') : 'Institucional';
+                        let areaEx = isAdic ? (i.area || 'N/A') : (i.areaOriginal || 'N/A');
+
+                        if (isAdic && i.posesion === 'Arrendamiento') {
+                            tipo = 'Arrendamiento';
+                            areaEx = i.numContrato ? `Contrato: ${i.numContrato}` : 'Arrendamiento';
+                        }
+                        if (isAdic && i.personal === 'Si') {
+                            tipo = 'Personal';
+                        }
+
+                        return {
+                            'Clave Única': String(c),
+                            'Descripción': i.DESCRripcion || i.DESCRIPCION || i.descripcion || 'N/A',
+                            'Marca': i.MARCA || i.marca || 'N/A',
+                            'Modelo': i.MODELO || i.modelo || 'N/A',
+                            'Serie': String(i.SERIE || i.serie || 'N/A'),
+                            'Área Original': areaEx,
+                            'Usuario Asignado': i['NOMBRE DE USUARIO'] || i.usuario || 'N/A',
+                            'Ubicación Física': i.ubicacionEspecifica || 'N/A',
+                            'Edificio': loc.edificio || 'N/A',
+                            'Piso': loc.piso || 'N/A',
+                            'Ubicado Por': i.ubicadoPor || 'N/A',
+                            'Tipo de Bien': tipo,
+                            'Requiere Etiqueta': isAdic ? 'N/A' : (i.RE_ETIQUETADO === 'SI' ? 'SÍ' : 'NO'),
+                            'Nota Activa': state.notes[c] || 'N/A',
+                            'Fuera de Área': (!isAdic && i.UBICADO === 'SI' && i.areaIncorrecta) ? 'SÍ' : 'NO'
+                        };
+                    };
+
+                    let invRows = state.inventory.map(i => { i._type='inv'; return mapRow(i); });
+                    let adicCamara = state.additionalItems.filter(i => (i.posesion === 'Cámara' || !i.posesion) && i.personal !== 'Si').map(i => { i._type='adic'; return mapRow(i); });
+                    let adicArrend = state.additionalItems.filter(i => i.posesion === 'Arrendamiento').map(i => { i._type='adic'; return mapRow(i); });
+                    let adicPers = state.additionalItems.filter(i => i.personal === 'Si').map(i => { i._type='adic'; return mapRow(i); });
+
+                    // Filtros
+                    const selArea = elements.reportAreaFilter.value;
+                    const selUser = elements.reportUserFilter.value;
+
+                    if(selArea !== 'all') {
+                        invRows = invRows.filter(i=>i['Área Original'] === selArea);
+                        const usersInArea = state.resguardantes.filter(u=>u.area === selArea).map(u=>u.name);
+                        adicCamara = adicCamara.filter(i=>usersInArea.includes(i['Usuario Asignado']));
+                        adicArrend = adicArrend.filter(i=>usersInArea.includes(i['Usuario Asignado']));
+                        adicPers = adicPers.filter(i=>usersInArea.includes(i['Usuario Asignado']));
+                    }
+                    if(selUser !== 'all') {
+                        invRows = invRows.filter(i=>i['Usuario Asignado'] === selUser);
+                        adicCamara = adicCamara.filter(i=>i['Usuario Asignado'] === selUser);
+                        adicArrend = adicArrend.filter(i=>i['Usuario Asignado'] === selUser);
+                        adicPers = adicPers.filter(i=>i['Usuario Asignado'] === selUser);
+                    }
+
+                    const wb = XLSX.utils.book_new();
+                    if(invRows.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(invRows), "Bienes Inventario");
+                    if(adicCamara.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(adicCamara), "Adicionales Cámara");
+                    if(adicArrend.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(adicArrend), "Adic. Arrendamiento");
+                    if(adicPers.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(adicPers), "Bienes Personales");
+
+                    XLSX.writeFile(wb, `Inventario_Reporte_${new Date().toISOString().slice(0,10)}.xlsx`);
+                    showToast('Archivo Excel exportado con éxito', 'success');
+                } catch (error) {
+                    showToast('Error al exportar Excel', 'error');
+                } finally {
+                    elements.loadingOverlay.classList.remove('show');
+                }
+            }, 150);
+        };
+
+        // --- 5. LÓGICA DE REPORTES PDF ---
+        function getLocalDate() {
+            const date = new Date();
+            return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+        }
+
+        elements.reportBtns.forEach(btn => {
+            btn.onclick = () => {
+                const type = btn.dataset.reportType;
+                
+                if (type === 'individual_resguardo') {
+                    if(elements.reportUserFilter.value === 'all') return showToast('Selecciona un Usuario Primero', 'warning');
+                    pendingPrintType = type;
+                    elements.askAdicionalesModal.modal.classList.add('show');
+                } else {
+                    showPreprintModal(type);
+                }
+            };
+        });
+
+        elements.askAdicionalesModal.btnCancel.onclick = () => elements.askAdicionalesModal.modal.classList.remove('show');
+        elements.askAdicionalesModal.btnNo.onclick = () => {
+            elements.askAdicionalesModal.modal.classList.remove('show');
+            showPreprintModal(pendingPrintType, { includeAdicionales: false });
+        };
+        elements.askAdicionalesModal.btnSi.onclick = () => {
+            elements.askAdicionalesModal.modal.classList.remove('show');
+            showPreprintModal(pendingPrintType, { includeAdicionales: true });
+        };
+
+        function showPreprintModal(reportType, data = {}) {
+            const { modal, dateInput, areaInput, responsableInput, cargoRespInput, usuarioInput, cargoUsuInput } = elements.preprintModal;
+            const selectedArea = elements.reportAreaFilter.value;
+            const selectedUser = elements.reportUserFilter.value;
+            
+            dateInput.value = getLocalDate();
+            areaInput.value = selectedArea !== 'all' ? (state.areaNames[selectedArea] || `ÁREA ${selectedArea}`) : '';
+            usuarioInput.value = selectedUser !== 'all' ? selectedUser : '';
+            
+            if(selectedArea !== 'all') {
+                const reps = state.resguardantes.filter(u=>u.area === selectedArea);
+                responsableInput.value = reps.length > 0 ? reps[0].name : '';
+            } else { responsableInput.value = ''; }
+
+            cargoRespInput.value = 'Responsable de Área';
+            cargoUsuInput.value = 'Usuario Resguardante';
+
+            modal.dataset.reportType = reportType;
+            modal.dataset.includeAdicionales = data.includeAdicionales ? 'true' : 'false';
+            modal.classList.add('show');
+        }
+
+        elements.preprintModal.cancelBtn.onclick = () => elements.preprintModal.modal.classList.remove('show');
+        
+        elements.preprintModal.confirmBtn.onclick = () => {
+            const opt = {
+                date: elements.preprintModal.dateInput.value,
+                areaName: elements.preprintModal.areaInput.value,
+                responsable: elements.preprintModal.responsableInput.value,
+                cargoResponsable: elements.preprintModal.cargoRespInput.value,
+                usuario: elements.preprintModal.usuarioInput.value,
+                cargoUsuario: elements.preprintModal.cargoUsuInput.value,
+                showEntrega: elements.preprintModal.showEntrega.checked,
+                showRecibe: elements.preprintModal.showRecibe.checked
+            };
+            
+            const type = elements.preprintModal.modal.dataset.reportType;
+            const includeAdic = elements.preprintModal.modal.dataset.includeAdicionales === 'true';
+            
+            elements.preprintModal.modal.classList.remove('show');
+            
+            if(type === 'individual_resguardo') generateResguardoIndividual(opt, includeAdic);
+            if(type === 'adicionales_global') generateAdicionalesGlobal(opt);
+            if(type === 'simple_pending') generatePendientes(opt);
+            if(type === 'active_notes') generateActiveNotesReport(opt);
+        };
+
+        function setPrintVisibility(templateId, opt) {
+            document.querySelectorAll('.print-page').forEach(p => p.classList.remove('active'));
+            const page = document.getElementById(templateId);
+            page.classList.add('active');
+            
+            const boxEntrega = page.querySelector('.print-signature-box:nth-child(1)');
+            const boxRecibe = page.querySelector('.print-signature-box:nth-child(2)');
+            const container = page.querySelector('.print-signatures');
+            
+            if(boxEntrega) boxEntrega.style.display = opt.showEntrega ? 'block' : 'none';
+            if(boxRecibe) boxRecibe.style.display = opt.showRecibe ? 'block' : 'none';
+            if(container) container.style.justifyContent = (opt.showEntrega !== opt.showRecibe) ? 'center' : 'space-around';
+            
+            window.print();
+        }
+
+        function buildTableRow(item, isAdic) {
+            const clave = isAdic ? (item.claveAsignada || item.clave || 'S/C') : (item['CLAVE UNICA'] || 'S/C');
+            const desc = isAdic ? item.descripcion : item.DESCRIPCION;
+            const marca = (isAdic ? item.marca : item.MARCA) || 'N/A';
+            const modelo = (isAdic ? item.modelo : item.MODELO) || 'N/A';
+            const serie = (isAdic ? item.serie : item.SERIE) || 'N/A';
+            let area = (isAdic ? item.area : item.areaOriginal) || 'N/A';
+            const user = (isAdic ? item.usuario : item['NOMBRE DE USUARIO']) || 'N/A';
+            
+            let tipo = 'Institucional';
+            let asterisk = '';
+            
+            if(isAdic) {
+                if(item.posesion === 'Arrendamiento') {
+                    tipo = 'Arrendamiento';
+                    area = item.numContrato ? `Contrato: ${item.numContrato}` : 'Arrendamiento';
+                }
+                else if(item.personal === 'Si') {
+                    tipo = 'Personal';
+                    if(item.tieneFormatoEntrada === false) asterisk = ' <strong>*</strong>';
+                }
+                else tipo = item.posesion || 'Cámara';
+            }
+
+            return `<tr>
+                <td class="col-num"></td>
+                <td class="col-clave">${clave}</td>
+                <td class="col-desc">${desc || 'N/A'}${asterisk}</td>
+                <td class="col-marca">${marca}</td>
+                <td class="col-modelo">${modelo}</td>
+                <td class="col-serie">${serie}</td>
+                <td class="col-area">${area}</td>
+                <td class="col-usuario">${user}</td>
+                <td class="col-status">${tipo}</td>
+            </tr>`;
+        }
+
+        function generateResguardoIndividual(opt, includeAdic) {
+            document.getElementById('print-resguardo-title').textContent = 'Resguardo Individual';
+            document.getElementById('print-resguardo-area').textContent = opt.areaName;
+            document.getElementById('print-resguardo-date').textContent = opt.date;
+
+            const isResponsable = (opt.responsable && opt.usuario && opt.responsable.toUpperCase() === opt.usuario.toUpperCase());
+            
+            let textLegal = '';
+            if(isResponsable) {
+                textLegal = `Quedo enterado, <strong>${opt.usuario}</strong> que los Bienes Muebles que se encuentran listados en el presente resguardo, están a partir de la firma del mismo, bajo mi buen uso, custodia, vigilancia y conservación, en caso de daño, robo o extravío, se deberá notificar de inmediato al Área Administrativa o Comisión para realizar el trámite administrativo correspondiente. Por ningún motivo se podrá cambiar o intercambiar los bienes sin previa solicitud y autorización del Área Administrativa o Comisión.`;
+            } else {
+                textLegal = `Quedo enterado, <strong>${opt.usuario}</strong> que los Bienes Muebles que se encuentran listados en el presente resguardo, están a partir de la firma del mismo, bajo mi buen uso, custodia, vigilancia y conservación, en caso de daño, robo o extravío, deberé notificar al jefe inmediato del Área Administrativa o Comisión para realizar el trámite administrativo correspondiente. Por ningún motivo se podrá cambiar o intercambiar los bienes sin previa solicitud y autorización del jefe inmediato y/o responsable del inventario.`;
+            }
+            document.getElementById('print-resguardo-text').innerHTML = textLegal;
+
+            let invItems = state.inventory.filter(i => i['NOMBRE DE USUARIO'] === elements.reportUserFilter.value && i.UBICADO === 'SI');
+            let adicItems = includeAdic ? state.additionalItems.filter(i => i.usuario === elements.reportUserFilter.value) : [];
+
+            let rowsHtml = invItems.map(i => buildTableRow(i, false)).join('');
+            rowsHtml += adicItems.map(i => buildTableRow(i, true)).join('');
+            
+            document.querySelector('#print-resguardo-table tbody').innerHTML = rowsHtml;
+
+            const total = invItems.length + adicItems.length;
+            document.getElementById('print-resguardo-count').textContent = `Total de Bienes: ${total}`;
+
+            const hasPersonalWithoutFormat = adicItems.some(i => i.personal === 'Si' && i.tieneFormatoEntrada === false);
+            document.getElementById('print-resguardo-note').innerHTML = hasPersonalWithoutFormat ? '* Favor de realizar las entradas correspondientes para regularizar los bienes personales.' : '';
+
+            document.getElementById('print-resguardo-entrega-name').textContent = opt.responsable || ''; 
+            document.getElementById('print-resguardo-entrega-cargo').textContent = opt.cargoResponsable || '';
+            document.getElementById('print-resguardo-recibe-name').textContent = opt.usuario || ''; 
+            document.getElementById('print-resguardo-recibe-cargo').textContent = opt.cargoUsuario || '';
+
+            setPrintVisibility('print-resguardo', opt);
+        }
+
+        function generateAdicionalesGlobal(opt) {
+            document.getElementById('print-resguardo-title').textContent = 'Mobiliario y Equipo Ubicado de Manera Adicional Global';
+            document.getElementById('print-resguardo-area').textContent = opt.areaName;
+            document.getElementById('print-resguardo-date').textContent = opt.date;
+            document.getElementById('print-resguardo-text').innerHTML = `A continuación se enlistan los bienes ubicados de manera adicional, por lo que quedo enterado de realizar las entradas correspondientes de los bienes personales, así como regularizar los bienes procedentes de otras áreas.`;
+
+            let adicItems = state.additionalItems;
+            if(elements.reportAreaFilter.value !== 'all') {
+                const usersInArea = state.resguardantes.filter(u=>u.area===elements.reportAreaFilter.value).map(u=>u.name);
+                adicItems = adicItems.filter(i=>usersInArea.includes(i.usuario));
+            }
+            if(elements.reportUserFilter.value !== 'all') {
+                adicItems = adicItems.filter(i=>i.usuario === elements.reportUserFilter.value);
+            }
+
+            document.querySelector('#print-resguardo-table tbody').innerHTML = adicItems.map(i => buildTableRow(i, true)).join('');
+            document.getElementById('print-resguardo-count').textContent = `Total de Bienes: ${adicItems.length}`;
+            
+            const hasPersonalWithoutFormat = adicItems.some(i => i.personal === 'Si' && i.tieneFormatoEntrada === false);
+            document.getElementById('print-resguardo-note').innerHTML = hasPersonalWithoutFormat ? '* Favor de realizar las entradas correspondientes para regularizar los bienes personales.' : '';
+
+            document.getElementById('print-resguardo-entrega-name').textContent = opt.responsable || '';
+            document.getElementById('print-resguardo-entrega-cargo').textContent = opt.cargoResponsable || '';
+            document.getElementById('print-resguardo-recibe-name').textContent = opt.usuario || '';
+            document.getElementById('print-resguardo-recibe-cargo').textContent = opt.cargoUsuario || '';
+
+            setPrintVisibility('print-resguardo', opt);
+        }
+
+        function generatePendientes(opt) {
+            document.getElementById('print-pending-area').textContent = opt.areaName;
+            document.getElementById('print-pending-date').textContent = opt.date;
+
+            let pendingItems = state.inventory.filter(i => i.UBICADO === 'NO');
+            if(elements.reportAreaFilter.value !== 'all') {
+                pendingItems = pendingItems.filter(i => i.areaOriginal === elements.reportAreaFilter.value);
+            }
+
+            document.querySelector('#print-pending-table tbody').innerHTML = pendingItems.map(i => `<tr>
+                <td class="col-num"></td>
+                <td class="col-clave">${i['CLAVE UNICA'] || 'S/C'}</td>
+                <td class="col-desc">${i.DESCRIPCION || 'N/A'}</td>
+                <td class="col-marca">${i.MARCA || 'N/A'}</td>
+                <td class="col-modelo">${i.MODELO || 'N/A'}</td>
+                <td class="col-serie">${i.SERIE || 'N/A'}</td>
+                <td class="col-area">${i.areaOriginal || 'N/A'}</td>
+            </tr>`).join('');
+
+            document.getElementById('print-pending-count').textContent = `Total de Bienes Pendientes: ${pendingItems.length}`;
+            
+            document.getElementById('print-pending-entrega-name').textContent = opt.responsable || '';
+            document.getElementById('print-pending-entrega-cargo').textContent = opt.cargoResponsable || '';
+            document.getElementById('print-pending-recibe-name').textContent = opt.usuario || '';
+            document.getElementById('print-pending-recibe-cargo').textContent = opt.cargoUsuario || '';
+
+            setPrintVisibility('print-simple-pending', opt);
+        }
+
+        function generateActiveNotesReport(opt) {
+            document.getElementById('print-notes-date').textContent = opt.date;
+            const activeNotesData = getActiveNotesData();
+
+            document.querySelector('#print-notes-table tbody').innerHTML = activeNotesData.map(d => `<tr>
+                <td class="col-clave font-bold">${d.clave}</td>
+                <td class="col-desc"><b>${d.desc}</b><br>Ser: ${d.serie}</td>
+                <td class="col-area">${d.userArea}</td>
+                <td>${d.text}</td>
+            </tr>`).join('');
+
+            document.getElementById('print-notes-count').textContent = `Total de Observaciones: ${activeNotesData.length}`;
+
+            document.querySelectorAll('.print-page').forEach(p => p.classList.remove('active'));
+            document.getElementById('print-active-notes').classList.add('active');
+            window.print();
+        }
+
+        // --- 6. OPCIONES TAB ---
+        window.deleteAreaList = (areaId) => {
+            if(confirm(`¿Estás seguro de eliminar TODOS los bienes e historial del Área ${areaId}?`)) {
+                saveSnapshot();
+                safeSaveState(s => {
+                    s.inventory = s.inventory.filter(i => i.areaOriginal !== areaId);
+                    const usersInArea = s.resguardantes.filter(u => u.area === areaId).map(u => u.name);
+                    s.additionalItems = s.additionalItems.filter(i => !usersInArea.includes(i.usuario));
+                    s.resguardantes = s.resguardantes.filter(u => u.area !== areaId);
+                    s.areas = s.areas.filter(a => a !== areaId);
+                    delete s.areaNames[areaId];
+                }).then(() => {
+                    renderSettings();
+                    showToast(`Área ${areaId} eliminada correctamente.`, 'success');
+                });
+            }
+        };
+
+        function renderSettings() {
+            // Directorio
+            const dirContainer = elements.settings.directoryContainer;
+            if (state.areas.length === 0) {
+                dirContainer.innerHTML = '<p class="text-gray-500">No se han cargado áreas en el inventario.</p>';
+            } else {
+                dirContainer.innerHTML = state.areas.sort().map((areaKey, index) => {
+                    const fullName = state.areaNames[areaKey] || `ÁREA ${areaKey}`;
+                    const usersInArea = state.resguardantes.filter(u=>u.area === areaKey);
+                    return `
+                        <div class="p-3 rounded-lg bg-gray-50 border-l-4 border-indigo-400 shadow-sm mb-2">
+                            <p class="font-bold text-sm text-gray-900">${index + 1}. ${fullName} <i class="fa-solid fa-copy ml-1 cursor-pointer text-gray-400 hover:text-indigo-600 copy-icon-btn" onclick="copyText('${escapeHTML(fullName)}')"></i></p>
+                            <p class="text-xs text-gray-600 mt-1">Usuarios registrados en el área: ${usersInArea.length}</p>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Listados (Con botón eliminar)
+            const listsContainer = elements.settings.loadedListsContainer;
+            const areasSet = [...new Set(state.inventory.map(i=>i.areaOriginal))].sort();
+            listsContainer.innerHTML = areasSet.map(area => {
+                const items = state.inventory.filter(i=>i.areaOriginal === area);
+                const listName = items[0]?.listadoOriginal || 'Sin Tipo';
+                return `
+                    <div class="flex justify-between items-center p-3 bg-gray-50 border border-gray-200 rounded-lg mb-2">
+                        <div>
+                            <p class="font-bold text-gray-800">${state.areaNames[area] || 'Área '+area} <i class="fa-solid fa-copy ml-1 cursor-pointer text-gray-400 hover:text-indigo-600 copy-icon-btn" onclick="copyText('${escapeHTML(state.areaNames[area] || area)}')"></i></p>
+                            <p class="text-xs text-gray-500">Tipo: ${listName} | Total Bienes: ${items.length}</p>
+                        </div>
+                        <button onclick="deleteAreaList('${area}')" class="px-3 py-1.5 bg-red-100 text-red-600 hover:bg-red-200 rounded-md font-bold text-xs shadow-sm transition-colors"><i class="fa-solid fa-trash-can mr-1"></i>Eliminar</button>
+                    </div>`;
+            }).join('');
+
+            // Botón imprimir conciliación previa
+            const btnRecon = elements.settings.printLastReconBtn;
+            if(state.lastReconciliation) {
+                btnRecon.classList.remove('hidden');
+                btnRecon.onclick = () => {
+                    window.lastReconciliation = state.lastReconciliation;
+                    printReconciliationReport();
+                };
+            } else {
+                btnRecon.classList.add('hidden');
+            }
+        }
+
+        // Backup DB y Restauraciones (JSZip)
+        elements.settings.exportBtn.onclick = async () => {
+            elements.loadingOverlay.classList.add('show');
+            document.getElementById('loading-text').textContent = 'Generando respaldo ZIP completo...';
+            try {
+                const zip = new JSZip();
+                zip.file("session.json", JSON.stringify(state));
+                const photos = await photoDB.getAllItems('photos');
+                if(photos.length) { const pFold = zip.folder("photos"); photos.forEach(p => pFold.file(p.key, p.value)); }
+                const content = await zip.generateAsync({type:"blob"});
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(content);
+                a.download = `Respaldo_Inventario_PC_${new Date().toISOString().slice(0,10)}.zip`;
+                a.click();
+            } catch(e) { showToast('Error al exportar', 'error'); }
+            elements.loadingOverlay.classList.remove('show');
+        };
+
+        elements.settings.importBtn.onclick = () => elements.settings.importInput.click();
+        elements.settings.importInput.onchange = async (e) => {
+            if(!e.target.files.length) return;
+            elements.loadingOverlay.classList.add('show');
+            document.getElementById('loading-text').textContent = 'Restaurando sesión...';
+            try {
+                const zip = await new JSZip().loadAsync(e.target.files[0]);
+                const str = await zip.file('session.json').async('string');
+                const imported = JSON.parse(str);
+                await photoDB.setItem('appData', 'mainState', imported);
+                
+                const pFolder = zip.folder("photos");
+                if(pFolder) {
+                    const proms = [];
+                    pFolder.forEach((p,f) => { if(!f.dir) proms.push(f.async("blob").then(b=>photoDB.setItem('photos', f.name.split('/').pop(), b))); });
+                    await Promise.all(proms);
+                }
+                showToast('Base de datos restaurada', 'success');
+                setTimeout(()=>window.location.reload(), 1000);
+            } catch(err) { showToast('Error al importar. El archivo puede estar corrupto.', 'error'); }
+            elements.loadingOverlay.classList.remove('show');
+            e.target.value = '';
+        };
+
+        elements.settings.mergeBtn.onclick = () => elements.settings.mergeInput.click();
+        elements.settings.mergeInput.onchange = async (e) => {
+            if(!e.target.files.length) return;
+            saveSnapshot();
+            elements.loadingOverlay.classList.add('show');
+            document.getElementById('loading-text').textContent = 'Fusionando datos de Tableta...';
+            try {
+                const zip = await new JSZip().loadAsync(e.target.files[0]);
+                const str = await zip.file('session.json').async('string');
+                const imported = JSON.parse(str);
+                
+                imported.inventory.forEach(impItem => {
+                    const exIndex = state.inventory.findIndex(i => i['CLAVE UNICA'] === impItem['CLAVE UNICA']);
+                    if (exIndex >= 0) {
+                        if (impItem.UBICADO === 'SI') state.inventory[exIndex] = impItem;
+                    } else state.inventory.push(impItem);
+                });
+                
+                if(imported.additionalItems) {
+                    imported.additionalItems.forEach(impAd => {
+                        if (!state.additionalItems.some(i => i.id === impAd.id)) state.additionalItems.push(impAd);
+                    });
+                }
+                
+                if(imported.resguardantes) {
+                    imported.resguardantes.forEach(impUser => {
+                        const exUser = state.resguardantes.find(u => u.name === impUser.name);
+                        if (exUser) {
+                            const mergedLocs = new Set([...(exUser.locations||[]), ...(impUser.locations||[])]);
+                            exUser.locations = Array.from(mergedLocs);
+                            exUser.locationDetails = { ...exUser.locationDetails, ...impUser.locationDetails };
+                        } else state.resguardantes.push(impUser);
+                    });
+                }
+                
+                await safeSaveState(s => {
+                    s.inventory = state.inventory;
+                    s.additionalItems = state.additionalItems;
+                    s.resguardantes = state.resguardantes;
+                    if(imported.notes) s.notes = { ...s.notes, ...imported.notes };
+                    if(imported.archivedNotes) s.archivedNotes = { ...s.archivedNotes, ...imported.archivedNotes };
+                });
+
+                const pFolder = zip.folder("photos");
+                if(pFolder) {
+                    const proms = [];
+                    pFolder.forEach((p,f) => { if(!f.dir) proms.push(f.async("blob").then(b=>photoDB.setItem('photos', f.name.split('/').pop(), b))); });
+                    await Promise.all(proms);
+                }
+                showToast('Fusión completada', 'success');
+                setTimeout(()=>window.location.reload(), 1000);
+            } catch(err) { showToast('Error al fusionar ZIP', 'error'); }
+            elements.loadingOverlay.classList.remove('show');
+            e.target.value = '';
+        };
+
+        elements.settings.clearBtn.onclick = () => {
+            const confirmacion = prompt('⚠️ ACCIÓN DESTRUCTIVA.\\nEscribe la palabra "BORRAR" en mayúsculas para confirmar la eliminación de toda la base de datos de este equipo:');
+            if(confirmacion === 'BORRAR') {
+                indexedDB.deleteDatabase('InventarioProPhotosDB');
+                showToast('Base de datos eliminada. Reiniciando...', 'success');
+                setTimeout(() => window.location.reload(), 1500);
+            } else if (confirmacion !== null) {
+                showToast('Acción cancelada. Palabra de seguridad incorrecta.', 'warning');
+            }
+        };
+
+        // --- 7. CONCILIACIÓN CON VARIOS ARCHIVOS EXCEL ---
+        elements.settings.compareBtn.onclick = () => elements.settings.compareInput.click();
+        elements.settings.compareInput.onchange = async (e) => {
+            if(e.target.files.length === 0) return;
+            elements.loadingOverlay.classList.add('show');
+            document.getElementById('loading-text').textContent = `Leyendo ${e.target.files.length} archivo(s) de conciliación...`;
+            
+            try {
+                let parsedItems = [];
+                
+                const processFile = (file) => {
+                    return new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            try {
+                                const data = new Uint8Array(event.target.result);
+                                const wb = XLSX.read(data, {type: 'array'});
+                                
+                                wb.SheetNames.forEach(sheetName => {
+                                    const sheet = wb.Sheets[sheetName];
+                                    const jsonSheet = XLSX.utils.sheet_to_json(sheet);
+                                    
+                                    jsonSheet.forEach(row => {
+                                        let clave = row['Clave Única'] || row['CLAVE UNICA'] || row['Clave'] || row['CLAVE'] || row['NO. INVENTARIO'];
+                                        if(!clave && row.__EMPTY) clave = row.__EMPTY;
+                                        
+                                        clave = String(clave).trim();
+                                        if(clave && /^(?:\d{5,6}|0\.\d+|CD\/[A-Z0-9\-]+)$/i.test(clave)) {
+                                            parsedItems.push({
+                                                clave: clave,
+                                                desc: String(row['Descripción'] || row['DESCRIPCION'] || row['Descripcion'] || '').trim(),
+                                                marca: String(row['Marca'] || row['MARCA'] || '').trim(),
+                                                modelo: String(row['Modelo'] || row['MODELO'] || '').trim(),
+                                                serie: String(row['Serie'] || row['SERIE'] || '').trim(),
+                                                areaOriginal: String(row['Área'] || row['Area'] || row['AREA'] || '').trim()
+                                            });
+                                        }
+                                    });
+                                });
+                                resolve();
+                            } catch(err) {
+                                reject(err);
+                            }
+                        };
+                        reader.onerror = reject;
+                        reader.readAsArrayBuffer(file);
+                    });
+                };
+
+                // Procesamos todos los archivos seleccionados de forma asíncrona
+                await Promise.all(Array.from(e.target.files).map(file => processFile(file)));
+
+                // Comparar contra inventario actual
+                let currentItemsMap = new Map();
+                state.inventory.forEach(i => currentItemsMap.set(i['CLAVE UNICA'], {
+                    clave: i['CLAVE UNICA'], desc: i.DESCRIPCION, marca: i.MARCA, modelo: i.MODELO, serie: i.SERIE
+                }));
+                state.additionalItems.forEach(i => {
+                    let c = i.claveAsignada || i.clave;
+                    if(c && c !== 'S/C') {
+                        currentItemsMap.set(c, { clave: c, desc: i.descripcion, marca: i.marca, modelo: i.modelo, serie: i.serie });
+                    }
+                });
+
+                let newItemsMap = new Map();
+                parsedItems.forEach(i => newItemsMap.set(i.clave, i));
+
+                let altas = []; let bajas = []; let modificados = [];
+
+                newItemsMap.forEach((newItem, clave) => {
+                    if (!currentItemsMap.has(clave)) altas.push(newItem);
+                    else {
+                        let currItem = currentItemsMap.get(clave);
+                        let mods = [];
+                        if(newItem.desc && currItem.desc && newItem.desc !== currItem.desc) mods.push(`Desc: ${currItem.desc} -> ${newItem.desc}`);
+                        if(newItem.serie && currItem.serie && newItem.serie !== currItem.serie) mods.push(`Serie: ${currItem.serie} -> ${newItem.serie}`);
+                        if(mods.length > 0) {
+                            newItem.changes = mods.join(' | ');
+                            modificados.push(newItem);
+                        }
+                    }
+                });
+
+                currentItemsMap.forEach((currItem, clave) => {
+                    if (!newItemsMap.has(clave)) bajas.push(currItem);
+                });
+
+                window.lastReconciliation = { altas, bajas, modificados };
+
+                document.getElementById('diff-count-new').textContent = altas.length;
+                document.getElementById('diff-count-del').textContent = bajas.length;
+                document.getElementById('diff-count-mod').textContent = modificados.length;
+
+                let html = '';
+                if(altas.length) {
+                    html += '<h4 class="font-bold text-green-600 mt-2 mb-1">Nuevos Bienes (Altas)</h4><ul class="list-disc pl-5 mb-4">';
+                    altas.slice(0, 50).forEach(i => html += `<li><b>${i.clave}</b>: ${i.desc} (Ser: ${i.serie})</li>`);
+                    if(altas.length > 50) html += `<li><i>... y ${altas.length - 50} más</i></li>`;
+                    html += '</ul>';
+                }
+                if(bajas.length) {
+                    html += '<h4 class="font-bold text-red-600 mt-2 mb-1">Bienes Faltantes (Bajas)</h4><ul class="list-disc pl-5 mb-4">';
+                    bajas.slice(0, 50).forEach(i => html += `<li><b>${i.clave}</b>: ${i.desc}</li>`);
+                    if(bajas.length > 50) html += `<li><i>... y ${bajas.length - 50} más</i></li>`;
+                    html += '</ul>';
+                }
+                if(modificados.length) {
+                    html += '<h4 class="font-bold text-orange-600 mt-2 mb-1">Bienes Modificados</h4><ul class="list-disc pl-5 mb-4">';
+                    modificados.slice(0, 50).forEach(i => html += `<li><b>${i.clave}</b>: ${i.changes}</li>`);
+                    if(modificados.length > 50) html += `<li><i>... y ${modificados.length - 50} más</i></li>`;
+                    html += '</ul>';
+                }
+
+                if(!html) html = '<p class="text-center p-4 font-bold text-gray-500">No se encontraron diferencias. El inventario está idéntico al(los) archivo(s).</p>';
+                document.getElementById('diff-content-container').innerHTML = html;
+                
+                elements.loadingOverlay.classList.remove('show');
+                elements.reconciliationModal.classList.add('show');
+
+            } catch(err) {
+                elements.loadingOverlay.classList.remove('show');
+                showToast('Error al leer los archivos Excel.', 'error');
+            }
+            e.target.value = '';
+        };
+
+        document.getElementById('reconciliation-cancel-btn').onclick = () => {
+            elements.reconciliationModal.classList.remove('show');
+        };
+        document.getElementById('reconciliation-close-btn').onclick = () => {
+            elements.reconciliationModal.classList.remove('show');
+        };
+
+        document.getElementById('apply-reconciliation-btn').onclick = async () => {
+            if(!confirm('¿Estás seguro de actualizar la base de datos? Esto aplicará las altas, bajas y modificaciones manteniendo las ubicaciones previas.')) return;
+            
+            saveSnapshot();
+            const { altas, bajas, modificados } = window.lastReconciliation;
+            const bajasClaves = bajas.map(i => i.clave);
+            
+            await safeSaveState(s => {
+                s.inventory = s.inventory.filter(i => !bajasClaves.includes(i['CLAVE UNICA']));
+                
+                modificados.forEach(mod => {
+                    let item = s.inventory.find(i => i['CLAVE UNICA'] === mod.clave);
+                    if(item) {
+                        item.DESCRIPCION = mod.desc || item.DESCRIPCION;
+                        item.MARCA = mod.marca || item.MARCA;
+                        item.MODELO = mod.modelo || item.MODELO;
+                        item.SERIE = mod.serie || item.SERIE;
+                    }
+                });
+
+                altas.forEach(alta => {
+                    s.inventory.push({
+                        'CLAVE UNICA': alta.clave,
+                        'DESCRIPCION': alta.desc,
+                        'MARCA': alta.marca,
+                        'MODELO': alta.modelo,
+                        'SERIE': alta.serie,
+                        'NOMBRE DE USUARIO': '',
+                        'UBICADO': 'NO',
+                        'RE_ETIQUETADO': 'NO',
+                        'IMPRIMIR ETIQUETA': 'NO',
+                        'areaOriginal': alta.areaOriginal || 'Sin Área',
+                        'listadoOriginal': 'Conciliación'
+                    });
+                });
+
+                s.lastReconciliation = window.lastReconciliation;
+            });
+            
+            elements.reconciliationModal.classList.remove('show');
+            renderAll();
+            showToast('Base de datos actualizada con éxito.', 'success');
+        };
+
+        function printReconciliationReport() {
+            const { altas, bajas, modificados } = window.lastReconciliation;
+            document.getElementById('print-recon-date').textContent = getLocalDate();
+            document.getElementById('print-recon-altas').textContent = altas.length;
+            document.getElementById('print-recon-bajas').textContent = bajas.length;
+            document.getElementById('print-recon-mods').textContent = modificados.length;
+
+            let contentHtml = '';
+            
+            if (altas.length > 0) {
+                contentHtml += '<h3>Altas (Nuevos Bienes Detectados)</h3><table class="print-table"><thead><tr><th>Clave</th><th>Descripción</th><th>Serie</th></tr></thead><tbody>';
+                altas.forEach(i => contentHtml += `<tr><td>${i.clave}</td><td>${i.desc}</td><td>${i.serie}</td></tr>`);
+                contentHtml += '</tbody></table>';
+            }
+            if (bajas.length > 0) {
+                contentHtml += '<h3>Bajas (Bienes Faltantes)</h3><table class="print-table"><thead><tr><th>Clave</th><th>Descripción</th><th>Serie</th></tr></thead><tbody>';
+                bajas.forEach(i => contentHtml += `<tr><td>${i.clave}</td><td>${i.desc}</td><td>${i.serie}</td></tr>`);
+                contentHtml += '</tbody></table>';
+            }
+            if (modificados.length > 0) {
+                contentHtml += '<h3>Bienes Modificados</h3><table class="print-table"><thead><tr><th>Clave</th><th>Descripción</th><th>Cambios Detectados</th></tr></thead><tbody>';
+                modificados.forEach(i => contentHtml += `<tr><td>${i.clave}</td><td>${i.desc}</td><td>${i.changes}</td></tr>`);
+                contentHtml += '</tbody></table>';
+            }
+
+            document.getElementById('print-recon-content').innerHTML = contentHtml;
+            setPrintVisibility('print-reconciliation', {showEntrega: false, showRecibe: false});
+        }
+
+        document.getElementById('print-reconciliation-btn').onclick = printReconciliationReport;
+
+        // UI Base
+        document.querySelectorAll('.fa-xmark, button[id$="-close-btn"], button[id$="-cancel-btn"]').forEach(btn => {
+            if(!btn.id.includes('preprint') && !btn.id.includes('ask-cancel') && !btn.id.includes('reconciliation')) {
+                btn.addEventListener('click', e => {
+                    const m = e.target.closest('.modal-overlay');
+                    if(m) m.classList.remove('show');
+                });
+            }
+        });
+
+        elements.tabsContainer.addEventListener('click', e => {
+            const btn = e.target.closest('.tab-btn');
+            if(btn && btn.dataset.tab) changeTab(btn.dataset.tab);
+        });
+
+        elements.refreshBtn.addEventListener('click', refreshData);
+
+        photoDB.init().then(() => {
+            refreshData().then(() => {
+                changeTab('dashboard');
+            });
+        }).catch(() => showToast('Error conectando a Base de Datos Local', 'error'));
+
+    });
+</script>
+</body>
+</html>
